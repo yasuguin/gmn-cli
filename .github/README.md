@@ -219,7 +219,7 @@ The fork takes in upstream releases only, not unreleased changes on upstream `ma
 
 ## Help
 
-- Bugs and requests: [Issues](https://github.com/yasuguin/gmn-cli/issues) of this fork. Please do not report fork problems upstream. From the terminal or an AI agent, `gmn feedback bug --title "..."` drafts one with your environment filled in, and `--submit` files it with `gh`. `gmn feedback pr` shows how to open a pull request.
+- Bugs and requests: [Issues](https://github.com/yasuguin/gmn-cli/issues) of this fork. Please do not report fork problems upstream. From the terminal or an AI agent, `gmn feedback bug --title "..."` drafts one with your environment filled in, and `--submit` files it with `gh`. Questions and ideas go to [Discussions](https://github.com/yasuguin/gmn-cli/discussions) (`gmn feedback question|idea`). `gmn feedback pr` shows how to open a pull request.
 - Changes: [CHANGELOG](../CHANGELOG.md)
 - Security: [SECURITY.md](SECURITY.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)

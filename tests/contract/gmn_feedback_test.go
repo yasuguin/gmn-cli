@@ -140,7 +140,13 @@ func fakeGh(t *testing.T) (dir, logPath string) {
 	}
 	dir = t.TempDir()
 	logPath = filepath.Join(dir, "gh.log")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" >" + logPath + "\ncat >>" + logPath + "\necho https://github.com/yasuguin/gmn-cli/issues/999\n"
+	// Discussion は 2 回呼ぶ（repo と category の ID を引く → createDiscussion）ので、引数で答えを変える。
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" >>" + logPath + "\n" +
+		"case \"$*\" in\n" +
+		"  *createDiscussion*) echo https://github.com/yasuguin/gmn-cli/discussions/5 ;;\n" +
+		"  *discussionCategory*) echo 'R_1 DIC_1' ;;\n" +
+		"  *) cat >>" + logPath + "; echo https://github.com/yasuguin/gmn-cli/issues/999 ;;\n" +
+		"esac\n"
 	if err := os.WriteFile(filepath.Join(dir, "gh"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -166,6 +172,56 @@ func TestGmnFeedbackのsubmitはghでforkに起票する(t *testing.T) {
 	for _, want := range []string{"issue", "create", "--repo", "yasuguin/gmn-cli", "feature: add --seed", "please"} {
 		if !strings.Contains(string(log), want) {
 			t.Errorf("gh への引数・本文に %q が無い:\n%s", want, log)
+		}
+	}
+}
+
+func TestGmnFeedbackのquestionとideaはDiscussionsに向く(t *testing.T) {
+	for kind, category := range map[string]string{"question": "q-a", "idea": "ideas"} {
+		result := runGmn(t, t.TempDir(), nil, "--no-keyring", "-o", "json", "feedback", kind, "--title", "how to stream", "--body", "b")
+		if result.err != nil {
+			t.Fatalf("feedback %s failed: %v\n%s", kind, result.err, result.stderr)
+		}
+		r := parseFeedback(t, result.stdout)
+		u, err := url.Parse(r.URL)
+		if err != nil || u.Path != "/yasuguin/gmn-cli/discussions/new" || u.Query().Get("category") != category {
+			t.Errorf("%s の url = %s", kind, r.URL)
+		}
+		// Discussions の題には種類の接頭辞を付けない
+		if r.Title != "how to stream" {
+			t.Errorf("%s の title = %q", kind, r.Title)
+		}
+	}
+}
+
+func TestGmnFeedbackのquestionのsubmitはghでDiscussionを作る(t *testing.T) {
+	dir, logPath := fakeGh(t)
+	env := map[string]string{"PATH": dir + string(os.PathListSeparator) + os.Getenv("PATH")}
+	result := runGmn(t, t.TempDir(), env, "--no-keyring", "-o", "json", "feedback", "question", "--title", "q", "--body", "b", "--submit")
+	if result.err != nil {
+		t.Fatalf("feedback question --submit failed: %v\n%s", result.err, result.stderr)
+	}
+	log, _ := os.ReadFile(logPath)
+	for _, want := range []string{"graphql", "createDiscussion", "q-a"} {
+		if !strings.Contains(string(log), want) {
+			t.Errorf("gh への引数に %q が無い:\n%s", want, log)
+		}
+	}
+	if r := parseFeedback(t, result.stdout); !r.Submitted || r.IssueURL == "" {
+		t.Errorf("submitted = %v, url = %q", r.Submitted, r.IssueURL)
+	}
+}
+
+func TestGmnFeedbackの起票後はお礼と進捗の追い方と支援の導線を出す(t *testing.T) {
+	dir, _ := fakeGh(t)
+	env := map[string]string{"PATH": dir + string(os.PathListSeparator) + os.Getenv("PATH")}
+	result := runGmn(t, t.TempDir(), env, "--no-keyring", "feedback", "bug", "--title", "t", "--submit")
+	if result.err != nil {
+		t.Fatalf("feedback --submit failed: %v\n%s", result.err, result.stderr)
+	}
+	for _, want := range []string{"Thanks", "https://github.com/yasuguin/gmn-cli/issues/999", "https://buymeacoffee.com/yasuguin"} {
+		if !strings.Contains(result.stdout, want) {
+			t.Errorf("起票後の表示に %q が無い:\n%s", want, result.stdout)
 		}
 	}
 }

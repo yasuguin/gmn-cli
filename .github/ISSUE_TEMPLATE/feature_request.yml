@@ -1,0 +1,12 @@
+name: Feature request
+description: Something gmn should do. Tip — `gmn feedback feature --title "..."` drafts this for you.
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you want to do
+      description: The task, what you tried, and what would help.
+    validations:
+      required: true
