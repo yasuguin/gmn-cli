@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="assets/gmn-wordmark.svg" alt="gmn CLI" width="420">
+  <img src="assets/gmn-wordmark.svg" alt="Gmn CLI" width="420">
 
-# gmn — ターミナルから Gemini API と Agent Platform を使う
+# Gmn CLI — ターミナルから Gemini API と Agent Platform を使う
 
 [![Release](https://img.shields.io/github/v/release/yasuguin/gmn-cli?style=flat-square)](https://github.com/yasuguin/gmn-cli/releases/latest)
 [![License](https://img.shields.io/github/license/yasuguin/gmn-cli?style=flat-square)](../LICENSE)
@@ -11,7 +11,7 @@
 
 </div>
 
-`gmn` は、Gemini API または Agent Platform（旧 Vertex AI）経由で Gemini のモデルを呼ぶ、ワンショットのコマンドラインクライアントです。エージェント、スクリプト、CI から使う前提で作っていて、リクエストを 1 回送って結果を返します。自分でファイルを編集したりツールを実行したりはせず、対話型の Gemini CLI エージェントでもありません。
+Gmn CLI（コマンドは `gmn`）は、Gemini API または Agent Platform（旧 Vertex AI）経由で Gemini のモデルを呼ぶ、ワンショットのコマンドラインクライアントです。エージェント、スクリプト、CI から使う前提で作っていて、リクエストを 1 回送って結果を返します。自分でファイルを編集したりツールを実行したりはせず、対話型の Gemini CLI エージェントでもありません。
 
 ```bash
 gmn generate "Write a haiku about APIs"
