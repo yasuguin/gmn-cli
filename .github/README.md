@@ -57,6 +57,12 @@ Run without installing:
 npx @yasuguin/gmn-cli --help
 ```
 
+Call Agent Platform without installing, passing the backend and project as flags. `-y` skips npx's install prompt, and `@latest` makes npx resolve the newest release on each call:
+
+```bash
+npx -y @yasuguin/gmn-cli@latest generate "Write a haiku about APIs" --backend vertex --project my-project
+```
+
 ```bash
 pnpm dlx @yasuguin/gmn-cli --help
 ```

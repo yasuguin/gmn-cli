@@ -12,6 +12,15 @@ description: Call Gemini API or Agent Platform (Vertex AI) from agents, scripts,
 
 Run `gmn --help` and `gmn <command> --help` for the full flag list. This skill covers what an agent needs to choose the backend, recover from auth errors, and avoid commands that Agent Platform does not serve.
 
+If `gmn` is not on `PATH` (`command -v gmn` prints nothing), do not ask the user to install it. Run it through npx, which needs only Node.js, and replace `gmn` with `npx -y @yasuguin/gmn-cli@latest` in every command in this skill:
+
+```bash
+npx -y @yasuguin/gmn-cli@latest whoami --backend vertex --project my-project
+npx -y @yasuguin/gmn-cli@latest generate "Hello" --backend vertex --project my-project
+```
+
+`-y` skips npx's install prompt, which would otherwise wait for an answer. `@latest` makes npx resolve the newest release on each call. The first call downloads the package and takes a few seconds. If `npx` is missing too, point the user to the install options in the README.
+
 ## 1. Choose and check the backend first
 
 Run this before any real call:
