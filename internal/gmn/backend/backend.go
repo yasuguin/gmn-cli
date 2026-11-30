@@ -227,7 +227,7 @@ func Apply(cmd *cobra.Command) error {
 type missingProjectError struct{}
 
 func (missingProjectError) Error() string {
-	return "--backend vertex needs a Google Cloud project: pass --project, set GMN_PROJECT, or add \"project: <id>\" to " +
+	return "--backend vertex needs a Google Cloud project: pass --project, set GMN_PROJECT, or save it with `" + gmn.Name + " configure --project <id>` in " +
 		config.GetConfigPath() + " (run `" + gmn.Name + " whoami` to see the resolved backend)"
 }
 
