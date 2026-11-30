@@ -25,6 +25,8 @@ This package has no install scripts. The native binary for your OS and CPU comes
 
 Supported: darwin-arm64, darwin-x64, linux-arm64, linux-x64, win32-arm64, win32-x64.
 
+When you run gmn yourself in a terminal, it asks GitHub for the latest version at most once a day and prints the upgrade command on stderr. It sends nothing under AI agents, in CI, or with `--dry-run`, `-o json`, or `--jq`. Set `GMN_NO_UPDATE_NOTIFIER=1` to turn it off.
+
 Source and issues: https://github.com/yasuguin/gmn-cli
 
 Support (optional): https://buymeacoffee.com/yasuguin
@@ -38,6 +40,8 @@ Support (optional): https://buymeacoffee.com/yasuguin
 使い方は上の Usage のとおりです。インストールせず、API key の代わりに gcloud の認証（ADC）で Agent Platform（旧 Vertex AI）を呼ぶ例も載せています。このパッケージに install script はありません。OS と CPU に合うネイティブのバイナリは、`optionalDependencies` にある `@yasuguin/gmn-cli-<os>-<arch>` のどれかから入ります。
 
 対応: darwin-arm64、darwin-x64、linux-arm64、linux-x64、win32-arm64、win32-x64。
+
+ターミナルで人が使うときだけ、1 日 1 回まで GitHub に最新版を問い合わせ、更新のコマンドを stderr に出します。AI エージェントの中・CI・`--dry-run`・`-o json`・`--jq` では何も送りません。`GMN_NO_UPDATE_NOTIFIER=1` で止められます。
 
 ソースと Issues: https://github.com/yasuguin/gmn-cli
 
