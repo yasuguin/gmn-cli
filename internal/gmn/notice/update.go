@@ -20,6 +20,7 @@ const DefaultWait = time.Second
 
 const (
 	checkInterval  = 24 * time.Hour // 問い合わせは 1 日 1 回まで
+	retryInterval  = time.Hour      // 結果を待たずに終わった問い合わせは、1 時間たてばやり直す
 	notifyInterval = 24 * time.Hour // 知らせるのも 1 日 1 回まで
 	requestTimeout = 3 * time.Second
 )
@@ -38,11 +39,12 @@ func StartUpdateCheck(path, current string, now time.Time, api string) *UpdateCh
 		close(u.done)
 		return u
 	}
-	// 問い合わせる前に時刻を書く。失敗しても、結果を待たずにプロセスが終わっても、同じ日に繰り返さない。
+	// 始めた時刻を先に書く。結果を待たずにプロセスが終わっても（-o json・エラー・What's new を出した実行）、
+	// 問い合わせを毎回繰り返さず、1 時間後にやり直してその日の結果を失わない。
 	due := false
 	update(path, func(s *State) {
-		if now.Sub(s.CheckedAt) >= checkInterval {
-			due, s.CheckedAt = true, now
+		if since(now, s.CheckedAt) >= checkInterval && since(now, s.AttemptedAt) >= retryInterval {
+			due, s.AttemptedAt = true, now
 		}
 	})
 	if !due {
@@ -51,9 +53,14 @@ func StartUpdateCheck(path, current string, now time.Time, api string) *UpdateCh
 	}
 	go func() {
 		defer close(u.done)
-		if latest, err := fetchLatest(api, current); err == nil {
-			update(path, func(s *State) { s.Latest = latest })
-		}
+		latest, err := fetchLatest(api, current)
+		update(path, func(s *State) {
+			// 失敗しても終わった時刻は進め、同じ日に問い合わせを繰り返さない。
+			s.CheckedAt = now
+			if err == nil {
+				s.Latest = latest
+			}
+		})
 	}()
 	return u
 }
@@ -74,7 +81,7 @@ func (u *UpdateCheck) Notify(w io.Writer, exe, goos string, now time.Time) {
 	}
 	var latest string
 	update(u.path, func(s *State) {
-		if !newer(s.Latest, u.current) || now.Sub(s.NotifiedAt) < notifyInterval {
+		if !newer(s.Latest, u.current) || since(now, s.NotifiedAt) < notifyInterval {
 			return
 		}
 		latest, s.NotifiedAt = s.Latest, now
@@ -165,16 +172,25 @@ func UpgradeHint(exe, goos string) string {
 		return "mise upgrade npm:@yasuguin/gmn-cli"
 	case strings.Contains(p, "/_npx/"):
 		return "npx @yasuguin/gmn-cli@latest"
-	case strings.Contains(p, "/pnpm/dlx/"):
+	case strings.Contains(p, "/pnpm/dlx/") || strings.Contains(p, "/pnpm-cache/dlx/"):
 		return "pnpm dlx @yasuguin/gmn-cli@latest"
-	case strings.Contains(p, "/.pnpm/") || strings.Contains(p, "/pnpm/global/"):
+	case strings.Contains(p, "/pnpm/global/"):
 		return "pnpm add -g @yasuguin/gmn-cli@latest"
-	case strings.Contains(p, "/node_modules/"):
+	case strings.Contains(p, "/.bun/install/global/"):
+		return "bun add -g @yasuguin/gmn-cli@latest"
+	case strings.Contains(p, "/lib/node_modules/") || strings.Contains(p, "/npm/node_modules/"):
 		return "npm install -g @yasuguin/gmn-cli@latest"
+	// ここまでに当たらない node_modules はプロジェクトの依存。global に入れさせず、プロジェクトの中で上げる。
+	case strings.Contains(p, "/node_modules/.pnpm/"):
+		return "pnpm update @yasuguin/gmn-cli --latest   (in your project)"
+	case strings.Contains(p, "/node_modules/"):
+		return "npm install @yasuguin/gmn-cli@latest   (in your project)"
 	case strings.Contains(p, "/uv/tools/"):
 		return "uv tool upgrade gmn-cli"
-	case strings.Contains(p, "/uv/archive-"):
+	case strings.Contains(p, "/uv/archive-") || strings.Contains(p, "/uv/cache/archive-"):
 		return "uvx gmn-cli@latest"
+	case strings.Contains(p, "/pipx/venvs/"):
+		return "pipx upgrade gmn-cli"
 	case strings.Contains(p, "/site-packages/"):
 		return "pip install -U gmn-cli"
 	case goos == "windows":

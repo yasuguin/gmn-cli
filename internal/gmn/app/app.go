@@ -63,16 +63,21 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	// お知らせは端末で人が使うときだけ。更新の問い合わせ（1 日 1 回）はコマンドと並行して走らせる。
 	var updates *notice.UpdateCheck
 	statePath := notice.StatePath(config.GetConfigPath())
-	allowed := notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version)
+	// 補完（completion・__complete）は実行の前に分かるので、問い合わせも始めない。
+	allowed := notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version) && !isCompletion(root, args)
 	if allowed {
 		updates = notice.StartUpdateCheck(statePath, gmn.Version, time.Now(), notice.GitHubAPI)
 	}
 
 	err = cli.ExecuteRoot(ctx, root, args)
+	if allowed {
+		// 問い合わせが走っていれば（1 日 1 回）、表示しない実行でも結果を最大 DefaultWait だけ待って保存する。
+		// 待たずに終わると、その日の結果を失う。
+		updates.Wait(notice.DefaultWait)
+	}
 	if err == nil && allowed && humanRun(root, args) {
 		// 同じ実行で 2 つは出さない。版が上がった直後は What's new を優先する。
 		if !notice.WhatsNew(errW, statePath, gmn.Version) {
-			updates.Wait(notice.DefaultWait)
 			exe, _ := os.Executable()
 			if resolved, rerr := filepath.EvalSymlinks(exe); rerr == nil {
 				exe = resolved
@@ -99,8 +104,17 @@ func isTerminal(w io.Writer) bool {
 // humanRun は、実行したコマンドが人に向けたものかを返す（コマンドを走らせた後に分かる条件）。
 // agent mode・機械向けの出力（-o json・--jq）・シェルの補完ではお知らせを出さない。
 func humanRun(root *cobra.Command, args []string) bool {
-	if output.IsAgentMode() {
+	if output.IsAgentMode() || isCompletion(root, args) {
 		return false
+	}
+	cmd, _, err := root.Find(args)
+	return err == nil && cmd != nil && !output.IsMachineMode(cmd)
+}
+
+// isCompletion は、シェルの補完のためのコマンド（completion・cobra の隠しコマンド __complete など）かを返す。
+func isCompletion(root *cobra.Command, args []string) bool {
+	if len(args) > 0 && strings.HasPrefix(args[0], "__") {
+		return true
 	}
 	cmd, _, err := root.Find(args)
 	if err != nil || cmd == nil {
@@ -108,8 +122,8 @@ func humanRun(root *cobra.Command, args []string) bool {
 	}
 	for c := cmd; c != nil; c = c.Parent() {
 		if c.Name() == "completion" || strings.HasPrefix(c.Name(), "__") {
-			return false
+			return true
 		}
 	}
-	return !output.IsMachineMode(cmd)
+	return false
 }
