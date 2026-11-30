@@ -89,6 +89,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 			updates.Notify(errW, exe, runtime.GOOS, time.Now())
 		}
 	}
+	// agent skill は入れた時点の写しのままなので、古ければ更新のコマンドを示す（1 日 1 回、エージェントの中でも出す）。
+	if !strings.HasSuffix(gmn.Version, "-dev") && !isCompletion(root, args) {
+		home, _ := os.UserHomeDir()
+		cwd, _ := os.Getwd()
+		notice.SkillHint(errW, statePath, time.Now(), os.Getenv, home, cwd)
+	}
 	if err != nil {
 		var rendered interface{ Rendered() bool }
 		if !errors.As(err, &rendered) || !rendered.Rendered() {

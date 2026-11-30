@@ -55,10 +55,20 @@ func buildGmnBinary(t *testing.T) string {
 	return gmnBinaryPath
 }
 
+// gmnEnv は isolatedEnv に、fork だけが読む環境変数の隔離を足す。
+// agent skill の置き場所（CLAUDE_CONFIG_DIR・CODEX_HOME）を空にし、テストを動かす人の skill を拾わない。
+func gmnEnv(home string, env map[string]string) []string {
+	merged := map[string]string{"CLAUDE_CONFIG_DIR": "", "CODEX_HOME": ""}
+	for k, v := range env {
+		merged[k] = v
+	}
+	return isolatedEnv(home, merged)
+}
+
 func runGmn(t *testing.T, home string, env map[string]string, args ...string) commandResult {
 	t.Helper()
 	cmd := exec.Command(buildGmnBinary(t), args...)
-	cmd.Env = isolatedEnv(home, env)
+	cmd.Env = gmnEnv(home, env)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

@@ -1,6 +1,8 @@
 ---
 name: gmn-cli
 description: Call Gemini API or Agent Platform (Vertex AI) from agents, scripts, and CI with the gmn CLI (generate, analyze, transcribe, image, TTS).
+metadata:
+  gmn-skill-revision: "2"
 ---
 
 # gmn
