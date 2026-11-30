@@ -219,7 +219,7 @@ API キーは Agent Platform には送信されません。
 
 ## 問い合わせ
 
-- 不具合と要望: この fork の [Issues](https://github.com/yasuguin/gmn-cli/issues)。fork の問題を upstream に報告しないでください。
+- 不具合と要望: この fork の [Issues](https://github.com/yasuguin/gmn-cli/issues)。fork の問題を upstream に報告しないでください。ターミナルや AI エージェントからは `gmn feedback bug --title "..."` で環境を書き込んだ下書きを作れて、`--submit` で `gh` から起票できます。PR の出し方は `gmn feedback pr` で表示されます。
 - 変更履歴: [CHANGELOG](../CHANGELOG.md)
 - セキュリティ: [SECURITY.md](SECURITY.md)
 - 開発への参加: [CONTRIBUTING.md](CONTRIBUTING.md)

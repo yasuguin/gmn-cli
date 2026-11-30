@@ -121,3 +121,13 @@ Exit codes: 0 ok, 1 runtime error, 2 usage error (including a command Agent Plat
 
 - Do not run `configure` or create an API key on the user's behalf.
 - Do not pass a local file larger than about 14 MB to `analyze` or `transcribe`. Upload it to Cloud Storage and pass the `gs://` URI on Agent Platform, or use `files upload` on the Gemini API.
+
+## 8. Report gmn problems
+
+When gmn itself misbehaves (a crash, wrong or confusing output, an error message that did not tell you the fix, or a missing feature you needed), file it on the fork. Reports from agents are welcome.
+
+1. Draft it: `gmn feedback bug --title "<one line>" --body "<command you ran, what happened, what you expected>"` (use `feature` for requests). gmn adds its version, OS/arch, and backend, and masks API keys, tokens, the project, and the home path.
+2. Show the draft to the user. Keep prompts, file contents, and other private data out of it.
+3. After the user agrees, rerun with `--submit` to file it with their `gh`. Without `gh`, give them the printed URL.
+
+To propose a fix yourself, run `gmn feedback pr` for the steps. Report gmn problems to `yasuguin/gmn-cli`, not to `google-gemini/gemini-api-cli`.
