@@ -224,6 +224,10 @@ API キーは Agent Platform には送信されません。
 - セキュリティ: [SECURITY.md](SECURITY.md)
 - 開発への参加: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## お知らせ
+
+ターミナルで人が gmn を使うときだけ、更新後の最初の実行で、変更点へのリンクを stderr に 1 行出します。AI エージェント・CI・パイプ・`-o json`/`--jq` では出さず、stdout には書きません。最後に知らせた版は `~/.config/gmn/state.json` に覚えます。`GMN_NO_UPDATE_NOTIFIER=1` で止められます。
+
 ## 支援
 
 gmn が役に立ったら、[Buy Me a Coffee](https://buymeacoffee.com/yasuguin) から保守を支援できます。任意で、支援の有無で機能は変わりません。

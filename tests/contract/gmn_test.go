@@ -41,7 +41,9 @@ func buildGmnBinary(t *testing.T) string {
 			return
 		}
 		gmnBinaryPath = filepath.Join(dir, "gmn")
-		cmd := exec.Command("go", "build", "-o", gmnBinaryPath, "./cmd/gmn")
+		// 開発版（-dev）はお知らせを出さないので、リリースと同じく版を埋め込み、端末かどうか以外の条件を通す。
+		cmd := exec.Command("go", "build", "-ldflags", "-X github.com/google-gemini/gemini-api-cli/internal/gmn.Version=9.9.9",
+			"-o", gmnBinaryPath, "./cmd/gmn")
 		cmd.Dir = root
 		if out, err := cmd.CombinedOutput(); err != nil {
 			gmnBinaryErr = fmt.Errorf("build gmn: %v\n%s", err, out)
@@ -212,12 +214,13 @@ func TestGmn設定ファイルはgmn用で公式の設定を読まない(t *test
 	}
 }
 
+// テストのバイナリはリリースと同じく ldflags で版 9.9.9 を埋め込んでいる（buildGmnBinary）。
 func TestGmnのversionにfork版と本家の版が出る(t *testing.T) {
 	result := runGmn(t, t.TempDir(), nil, "--version")
 	if result.err != nil {
 		t.Fatalf("--version failed: %v\n%s", result.err, result.stderr)
 	}
-	if !regexp.MustCompile(`^gmn 0\.1\.0\S* \(base gemini-api-cli 0\.5\.0\)\n`).MatchString(result.stdout) {
+	if !regexp.MustCompile(`^gmn 9\.9\.9 \(base gemini-api-cli 0\.5\.0\)\n`).MatchString(result.stdout) {
 		t.Errorf("--version = %q", result.stdout)
 	}
 
@@ -226,7 +229,7 @@ func TestGmnのversionにfork版と本家の版が出る(t *testing.T) {
 	if err := json.Unmarshal([]byte(machine.stdout), &info); err != nil {
 		t.Fatalf("version -o json が JSON ではない: %v\n%s", err, machine.stdout)
 	}
-	if info["name"] != "gmn" || !strings.HasPrefix(info["version"], "0.1.0") || info["base_version"] != "0.5.0" {
+	if info["name"] != "gmn" || info["version"] != "9.9.9" || info["base_version"] != "0.5.0" {
 		t.Errorf("version -o json = %v", info)
 	}
 }
@@ -244,7 +247,7 @@ func TestGmnのUserAgentにfork名が入る(t *testing.T) {
 	if result := runGmn(t, t.TempDir(), nil, args...); result.err != nil {
 		t.Fatalf("generate failed: %v\n%s", result.err, result.stderr)
 	}
-	if ua := <-agents; !strings.HasPrefix(ua, "gmn/0.1.0") || !strings.Contains(ua, "google-genai-cli/") {
+	if ua := <-agents; !strings.HasPrefix(ua, "gmn/9.9.9 ") || !strings.Contains(ua, "google-genai-cli/") {
 		t.Errorf("User-Agent = %q", ua)
 	}
 }
