@@ -25,11 +25,11 @@ It prints the resolved `backend`, `project`, and `location`, and where each valu
 Backend resolution order (first match wins):
 
 1. `--backend vertex|gemini`
-2. `GOOGLE_GENAI_USE_VERTEXAI=true|false`
+2. `GMN_BACKEND=vertex|gemini`, then the shared `GOOGLE_GENAI_USE_VERTEXAI=true|false` (also read by the Google Gen AI SDK; prefer `GMN_BACKEND` to set gmn only)
 3. `backend:` in `~/.config/gmn/config.yaml`
 4. default `gemini`
 
-Project and location use the same order: flag, env (`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`), config (`project:`, `location:`). Location defaults to `global`.
+Project and location use the same order: flag, env (`GMN_PROJECT` then `GOOGLE_CLOUD_PROJECT`, `GMN_LOCATION` then `GOOGLE_CLOUD_LOCATION`), config (`project:`, `location:`). Location defaults to `global`.
 
 To use Agent Platform for one call:
 
@@ -47,7 +47,7 @@ When Agent Platform auth fails, the error names the fix. Typical fixes:
 - No ADC found: `gcloud auth application-default login`, or set `GOOGLE_APPLICATION_CREDENTIALS`.
 - Token could not be refreshed: run `gcloud auth application-default login` again.
 - Permission denied (403) although the user is logged in: run `gmn whoami --backend vertex` and read the `auth` line. If it says `GOOGLE_APPLICATION_CREDENTIALS`, that file is used and the gcloud login is ignored, so logging in again does not help. Ask the user whether to unset the variable for this call (`env -u GOOGLE_APPLICATION_CREDENTIALS gmn ...`) or grant that account access.
-- No project: pass `--project`, set `GOOGLE_CLOUD_PROJECT`, or add `project:` to the config file.
+- No project: pass `--project`, set `GMN_PROJECT`, or add `project:` to the config file.
 
 Do not switch to an API key to get past an Agent Platform error. The CLI does not send an API key to Agent Platform.
 

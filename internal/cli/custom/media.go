@@ -382,7 +382,7 @@ func classifyMediaInput(cmd *cobra.Command, arg, ref string, allowYouTube bool) 
 	if gmn.Enabled() && gcsinput.IsURI(arg) {
 		if !onAgentPlatform(cmd) {
 			return 0, usageError(ref+": gs:// URIs are only supported on Agent Platform; the Gemini API cannot read Cloud Storage",
-				"Pass --backend vertex (or set GOOGLE_GENAI_USE_VERTEXAI=true) to send the gs:// URI",
+				"Pass --backend vertex (or set GMN_BACKEND=vertex) to send the gs:// URI",
 				"Or upload the file with \"gemini-api files upload <path>\" and pass files/<id>")
 		}
 		return mediaInputGCS, nil

@@ -86,6 +86,73 @@ func TestGmnBackend環境変数だけで切り替わる(t *testing.T) {
 	}
 }
 
+func TestGmnBackendGMN接頭辞の環境変数だけで切り替わる(t *testing.T) {
+	env := map[string]string{
+		"GMN_BACKEND":  "vertex",
+		"GMN_PROJECT":  "gmn-proj",
+		"GMN_LOCATION": "us-central1",
+	}
+	result := runGmn(t, t.TempDir(), env, "--no-interactive", "--no-keyring", "--dry-run", "-o", "json", "generate", "hi")
+	if result.err != nil {
+		t.Fatalf("generate --dry-run failed: %v\n%s", result.err, result.stderr)
+	}
+	want := "https://us-central1-aiplatform.googleapis.com/v1beta1/projects/gmn-proj/locations/us-central1/interactions"
+	if !strings.Contains(result.stdout, want) {
+		t.Errorf("url に %s が無い:\n%s", want, result.stdout)
+	}
+	// gmn 専用の名前で決めたときは、共有の名前を勧める Hint を出さない
+	if strings.Contains(result.stderr, "Hint:") {
+		t.Errorf("GMN_BACKEND なら Hint は不要:\n%s", result.stderr)
+	}
+}
+
+func TestGmnBackendGMN接頭辞は共有の環境変数に勝つ(t *testing.T) {
+	env := map[string]string{
+		"GMN_BACKEND":               "gemini",
+		"GOOGLE_GENAI_USE_VERTEXAI": "true",
+		"GOOGLE_CLOUD_PROJECT":      "shared-proj",
+	}
+	if got := dryRunURL(t, t.TempDir(), env, "--api-key", "k"); got != "https://generativelanguage.googleapis.com/v1beta/interactions" {
+		t.Errorf("GMN_BACKEND=gemini が GOOGLE_GENAI_USE_VERTEXAI に勝つはず: %s", got)
+	}
+
+	env = map[string]string{
+		"GMN_BACKEND":           "vertex",
+		"GMN_PROJECT":           "gmn-proj",
+		"GMN_LOCATION":          "asia-northeast1",
+		"GOOGLE_CLOUD_PROJECT":  "shared-proj",
+		"GOOGLE_CLOUD_LOCATION": "us-central1",
+	}
+	want := "https://asia-northeast1-aiplatform.googleapis.com/v1beta1/projects/gmn-proj/locations/asia-northeast1/interactions"
+	if got := dryRunURL(t, t.TempDir(), env); got != want {
+		t.Errorf("GMN_PROJECT・GMN_LOCATION が共有の名前に勝つはず: %s", got)
+	}
+}
+
+func TestGmnBackend共有の環境変数で決まったらGMN_BACKENDをHintで勧める(t *testing.T) {
+	env := map[string]string{"GOOGLE_GENAI_USE_VERTEXAI": "true", "GOOGLE_CLOUD_PROJECT": "p"}
+	result := runGmn(t, t.TempDir(), env, "--no-interactive", "--no-keyring", "--dry-run", "-o", "json", "generate", "hi")
+	if result.err != nil {
+		t.Fatalf("generate --dry-run failed: %v\n%s", result.err, result.stderr)
+	}
+	for _, want := range []string{"Hint:", "GOOGLE_GENAI_USE_VERTEXAI", "GMN_BACKEND"} {
+		if !strings.Contains(result.stderr, want) {
+			t.Errorf("stderr に %q が無い:\n%s", want, result.stderr)
+		}
+	}
+	// stdout は機械が読むので汚さない
+	if strings.Contains(result.stdout, "Hint:") {
+		t.Errorf("Hint を stdout に出してはいけない:\n%s", result.stdout)
+	}
+}
+
+func TestGmnBackend不正なGMN_BACKENDは終了コード2(t *testing.T) {
+	result := runGmn(t, t.TempDir(), map[string]string{"GMN_BACKEND": "nope"}, "--no-interactive", "whoami")
+	if result.err == nil || exitCodeOf(result.err) != 2 {
+		t.Fatalf("err = %v, stderr = %s", result.err, result.stderr)
+	}
+}
+
 func TestGmnBackend設定ファイルだけで切り替わる(t *testing.T) {
 	home := t.TempDir()
 	writeGmnConfig(t, home, "backend: vertex\nproject: cfg-proj\nlocation: europe-west4\n")
@@ -202,7 +269,7 @@ func TestGmnBackendVertexでprojectが無いと設定方法を示して終了コ
 	if code := exitCodeOf(result.err); code != 2 {
 		t.Errorf("終了コード = %d, want 2\n%s", code, result.stderr)
 	}
-	for _, want := range []string{"--project", "GOOGLE_CLOUD_PROJECT", "gmn"} {
+	for _, want := range []string{"--project", "GMN_PROJECT", "gmn"} {
 		if !strings.Contains(result.stderr, want) {
 			t.Errorf("エラーに %q が無い:\n%s", want, result.stderr)
 		}

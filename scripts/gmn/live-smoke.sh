@@ -108,9 +108,9 @@ fi
 export HOME="$work/home"
 mkdir -p "$HOME"
 unset GEMINI_API_KEY GOOGLE_API_KEY GEMINI_ACCESS_TOKEN
-export GOOGLE_GENAI_USE_VERTEXAI=true
-export GOOGLE_CLOUD_PROJECT="$project"
-export GOOGLE_CLOUD_LOCATION="$location"
+export GMN_BACKEND=vertex
+export GMN_PROJECT="$project"
+export GMN_LOCATION="$location"
 
 # --dry-run のときは通信しない。common は必ず 1 要素以上にする（macOS の bash 3.2 は空配列の展開で止まるため）。
 if [ "$dry" = 1 ]; then

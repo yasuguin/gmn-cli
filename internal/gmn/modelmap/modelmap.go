@@ -181,7 +181,7 @@ func (e *unsupportedError) CLIHints() []string {
 	}
 	return append(hints,
 		"Run \"gemini-api models\" to see which models work on Agent Platform",
-		"To use this model, switch to the Gemini API: pass --backend gemini (or set GOOGLE_GENAI_USE_VERTEXAI=false)",
+		"To use this model, switch to the Gemini API: pass --backend gemini (or set GMN_BACKEND=gemini)",
 	)
 }
 

@@ -44,8 +44,8 @@ func Docs(cmd *cobra.Command, text string) string {
 	if !IsVertex(cmd) {
 		return text
 	}
-	text = getStarted.ReplaceAllString(text, `Agent Platform: run "`+adcLogin+`", then set --project (or GOOGLE_CLOUD_PROJECT)`)
-	return setupLine.ReplaceAllString(text, `Setup: `+adcLogin+`   and   --project <id> (or GOOGLE_CLOUD_PROJECT)`)
+	text = getStarted.ReplaceAllString(text, `Agent Platform: run "`+adcLogin+`", then set --project (or GMN_PROJECT)`)
+	return setupLine.ReplaceAllString(text, `Setup: `+adcLogin+`   and   --project <id> (or GMN_PROJECT)`)
 }
 
 // HelpHint は root ヘルプ末尾に足す案内を返す。handled が true なら本家の API key 案内は出さない。
@@ -58,7 +58,7 @@ func HelpHint(cmd *cobra.Command) (hint string, handled bool) {
 	if s.Project != "" {
 		return "", true
 	}
-	return "No Google Cloud project is set for Agent Platform. Pass --project, set GOOGLE_CLOUD_PROJECT, or add \"project: <id>\" to the config file.\n" +
+	return "No Google Cloud project is set for Agent Platform. Pass --project, set GMN_PROJECT, or add \"project: <id>\" to the config file.\n" +
 		"AI agents: Stop and ask the user which project to use; sign-in is \"" + adcLogin + "\" (done by the user), not an API key", true
 }
 
@@ -82,7 +82,7 @@ func Hints(cmd *cobra.Command, hints []string) []string {
 		return hints
 	}
 	return append(kept,
-		"Agent Platform signs in with Application Default Credentials: run \""+adcLogin+"\", and set the project with --project or GOOGLE_CLOUD_PROJECT (location: --location or GOOGLE_CLOUD_LOCATION)",
+		"Agent Platform signs in with Application Default Credentials: run \""+adcLogin+"\", and set the project with --project or GMN_PROJECT (location: --location or GMN_LOCATION)",
 		"Run \"gemini-api whoami\" to see the resolved backend, project and location",
 		"AI agents: sign-in must be done by the user. Stop and ask the user to run \""+adcLogin+"\"; do not run it yourself or retry until they confirm it is done",
 	)

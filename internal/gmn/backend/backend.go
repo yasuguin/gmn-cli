@@ -31,11 +31,22 @@ const (
 
 	// APIVersion は Agent Platform の Interactions API の版。
 	APIVersion = "v1beta1"
+
+	// EnvBackend・EnvProject・EnvLocation は gmn だけが読む環境変数。
+	// 共有の名前（Google Gen AI SDK・gcloud のクライアントライブラリも読む）より優先する。
+	EnvBackend  = "GMN_BACKEND"
+	EnvProject  = "GMN_PROJECT"
+	EnvLocation = "GMN_LOCATION"
+
+	// sharedUseVertexEnv は Google Gen AI SDK と共有の名前。gmn 専用の名前が無いときだけ読む。
+	sharedUseVertexEnv = "GOOGLE_GENAI_USE_VERTEXAI"
 )
 
 // Settings は解決済みの接続先。Source は "flag"・"env"・"config"・"default"・"unset"。
 type Settings struct {
-	Backend, BackendSource   string
+	Backend, BackendSource string
+	// BackendEnv は BackendSource が "env" のときに値を取った環境変数の名前。
+	BackendEnv               string
 	Project, ProjectSource   string
 	Location, LocationSource string
 }
@@ -73,9 +84,9 @@ func RegisterFlags(root *cobra.Command) {
 		return
 	}
 	pf := root.PersistentFlags()
-	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform). env: GOOGLE_GENAI_USE_VERTEXAI=true, config: backend")
-	pf.String("project", "", "Google Cloud project for --backend vertex (env: GOOGLE_CLOUD_PROJECT, config: project)")
-	pf.String("location", "", "Agent Platform location for --backend vertex (env: GOOGLE_CLOUD_LOCATION, config: location; default: global)")
+	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform). env: GMN_BACKEND (or GOOGLE_GENAI_USE_VERTEXAI=true), config: backend")
+	pf.String("project", "", "Google Cloud project for --backend vertex (env: GMN_PROJECT or GOOGLE_CLOUD_PROJECT, config: project)")
+	pf.String("location", "", "Agent Platform location for --backend vertex (env: GMN_LOCATION or GOOGLE_CLOUD_LOCATION, config: location; default: global)")
 	for _, name := range []string{"backend", "project", "location"} {
 		_ = pf.SetAnnotation(name, "speakeasy:group", []string{"API Parameters"})
 	}
@@ -87,28 +98,37 @@ func Resolve(cmd *cobra.Command) (Settings, error) {
 	var s Settings
 	if v, changed := flagutil.GetStringFlag(cmd, "backend"); changed && v != "" {
 		s.Backend, s.BackendSource = strings.ToLower(strings.TrimSpace(v)), "flag"
-	} else if v := parseUseVertexEnv(os.Getenv("GOOGLE_GENAI_USE_VERTEXAI")); v != "" {
-		s.Backend, s.BackendSource = v, "env"
+	} else if v := strings.ToLower(strings.TrimSpace(os.Getenv(EnvBackend))); v != "" {
+		s.Backend, s.BackendSource, s.BackendEnv = v, "env", EnvBackend
+	} else if v := parseUseVertexEnv(os.Getenv(sharedUseVertexEnv)); v != "" {
+		s.Backend, s.BackendSource, s.BackendEnv = v, "env", sharedUseVertexEnv
 	} else if v := config.GetConfigValue("backend"); v != "" {
 		s.Backend, s.BackendSource = strings.ToLower(strings.TrimSpace(v)), "config"
 	} else {
 		s.Backend, s.BackendSource = Gemini, "default"
 	}
 	if s.Backend != Gemini && s.Backend != Vertex {
-		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q", s.Backend, s.BackendSource, Gemini, Vertex))
+		from := s.BackendSource
+		if s.BackendEnv != "" {
+			from = s.BackendEnv
+		}
+		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q", s.Backend, from, Gemini, Vertex))
 	}
 
-	s.Project, s.ProjectSource = pick(cmd, "project", "GOOGLE_CLOUD_PROJECT", "")
-	s.Location, s.LocationSource = pick(cmd, "location", "GOOGLE_CLOUD_LOCATION", DefaultLocation)
+	s.Project, s.ProjectSource = pick(cmd, "project", []string{EnvProject, "GOOGLE_CLOUD_PROJECT"}, "")
+	s.Location, s.LocationSource = pick(cmd, "location", []string{EnvLocation, "GOOGLE_CLOUD_LOCATION"}, DefaultLocation)
 	return s, nil
 }
 
-func pick(cmd *cobra.Command, flag, env, def string) (string, string) {
+// pick は envs を先頭から見る。gmn 専用の名前を先に置き、共有の名前より優先させる。
+func pick(cmd *cobra.Command, flag string, envs []string, def string) (string, string) {
 	if v, changed := flagutil.GetStringFlag(cmd, flag); changed && v != "" {
 		return strings.TrimSpace(v), "flag"
 	}
-	if v := strings.TrimSpace(os.Getenv(env)); v != "" {
-		return v, "env"
+	for _, env := range envs {
+		if v := strings.TrimSpace(os.Getenv(env)); v != "" {
+			return v, "env"
+		}
 	}
 	if v := strings.TrimSpace(config.GetConfigValue(flag)); v != "" {
 		return v, "config"
@@ -119,7 +139,7 @@ func pick(cmd *cobra.Command, flag, env, def string) (string, string) {
 	return "", "unset"
 }
 
-// parseUseVertexEnv は GOOGLE_GENAI_USE_VERTEXAI を backend 値にする。
+// parseUseVertexEnv は共有の GOOGLE_GENAI_USE_VERTEXAI を backend 値にする。
 // true/1 は vertex、false/0 は gemini（設定ファイルの vertex を環境変数で戻せる）、それ以外は未指定。
 func parseUseVertexEnv(v string) string {
 	switch strings.ToLower(strings.TrimSpace(v)) {
@@ -142,6 +162,12 @@ func Apply(cmd *cobra.Command) error {
 		return err
 	}
 	current.Store(&s)
+	// 共有の名前は Google Gen AI SDK 向けに export されていることがあり、gmn の接続先が意図せず変わる。
+	// 実行のたびに読むエージェントにも届くよう stderr に出す（stdout は機械が読むので汚さない）。
+	if s.BackendEnv == sharedUseVertexEnv {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Hint: backend %s was taken from %s, which the Google Gen AI SDK also reads. To set gmn only, use %s=%s instead.\n",
+			s.Backend, sharedUseVertexEnv, EnvBackend, s.Backend)
+	}
 	adcPending.Store(false)
 	projectMissing.Store(false)
 	gmn.SetAPIKeyDisabled(s.IsVertex())
@@ -178,7 +204,7 @@ func Apply(cmd *cobra.Command) error {
 type missingProjectError struct{}
 
 func (missingProjectError) Error() string {
-	return "--backend vertex needs a Google Cloud project: pass --project, set GOOGLE_CLOUD_PROJECT, or add \"project: <id>\" to " +
+	return "--backend vertex needs a Google Cloud project: pass --project, set GMN_PROJECT, or add \"project: <id>\" to " +
 		config.GetConfigPath() + " (run `" + gmn.Name + " whoami` to see the resolved backend)"
 }
 

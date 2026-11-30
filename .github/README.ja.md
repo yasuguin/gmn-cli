@@ -112,9 +112,9 @@ gmn generate "Write a haiku about APIs"
 
 ```bash
 gcloud auth application-default login
-export GOOGLE_GENAI_USE_VERTEXAI=true
-export GOOGLE_CLOUD_PROJECT=my-project
-export GOOGLE_CLOUD_LOCATION=global
+export GMN_BACKEND=vertex
+export GMN_PROJECT=my-project
+export GMN_LOCATION=global
 gmn whoami
 gmn generate "Write a haiku about APIs"
 ```
@@ -134,7 +134,7 @@ npx skills add yasuguin/gmn-cli
 各設定は以下の順序で読み込まれ、最初に設定されていたものが優先されます。
 
 1. フラグ: `--backend vertex`, `--project`, `--location`
-2. 環境変数: `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
+2. 環境変数: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`。無ければ共有の名前 `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
 3. 設定ファイル: `~/.config/gmn/config.yaml`
 4. デフォルト: `gemini` バックエンド、ロケーション `global`
 
@@ -165,9 +165,12 @@ API キーは Agent Platform には送信されません。
 | 変数 | 既定値 | 説明 |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | なし | Gemini API の API キー。Agent Platform には送信されません。 |
-| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | `true` か `1` で Agent Platform を使います。 |
-| `GOOGLE_CLOUD_PROJECT` | なし | Agent Platform で使う Google Cloud のプロジェクト。 |
-| `GOOGLE_CLOUD_LOCATION` | `global` | Agent Platform のロケーション。 |
+| `GMN_BACKEND` | `gemini` | `vertex` で Agent Platform、`gemini` で Gemini API を使います。gmn だけが読みます。 |
+| `GMN_PROJECT` | なし | Agent Platform で使う Google Cloud のプロジェクト。gmn だけが読みます。 |
+| `GMN_LOCATION` | `global` | Agent Platform のロケーション。gmn だけが読みます。 |
+| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | `GMN_BACKEND` が無いときに使います。`true` か `1` で Agent Platform。Google Gen AI SDK も読むので、これで接続先が決まったときは stderr に Hint を出します。 |
+| `GOOGLE_CLOUD_PROJECT` | なし | `GMN_PROJECT` が無いときに使います。 |
+| `GOOGLE_CLOUD_LOCATION` | `global` | `GMN_LOCATION` が無いときに使います。 |
 | `GOOGLE_APPLICATION_CREDENTIALS` | なし | ADC の認証情報ファイル。gcloud の ADC ファイルより優先されます。 |
 
 ## Agent Platform でのコマンド対応状況

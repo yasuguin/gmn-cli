@@ -112,9 +112,9 @@ gmn generate "Write a haiku about APIs"
 
 ```bash
 gcloud auth application-default login
-export GOOGLE_GENAI_USE_VERTEXAI=true
-export GOOGLE_CLOUD_PROJECT=my-project
-export GOOGLE_CLOUD_LOCATION=global
+export GMN_BACKEND=vertex
+export GMN_PROJECT=my-project
+export GMN_LOCATION=global
 gmn whoami
 gmn generate "Write a haiku about APIs"
 ```
@@ -134,7 +134,7 @@ npx skills add yasuguin/gmn-cli
 Each setting is read in this order, and the first one set wins:
 
 1. Flag: `--backend vertex`, `--project`, `--location`
-2. Environment: `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
+2. Environment: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`. If unset, the shared names `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` are read
 3. Config file `~/.config/gmn/config.yaml`
 4. Default: `gemini` backend, location `global`
 
@@ -165,9 +165,12 @@ Environment variables:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | none | API key for the Gemini API. Not sent to Agent Platform. |
-| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | `true` or `1` selects Agent Platform. |
-| `GOOGLE_CLOUD_PROJECT` | none | Google Cloud project for Agent Platform. |
-| `GOOGLE_CLOUD_LOCATION` | `global` | Agent Platform location. |
+| `GMN_BACKEND` | `gemini` | `vertex` selects Agent Platform, `gemini` the Gemini API. Read by gmn only. |
+| `GMN_PROJECT` | none | Google Cloud project for Agent Platform. Read by gmn only. |
+| `GMN_LOCATION` | `global` | Agent Platform location. Read by gmn only. |
+| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | Used when `GMN_BACKEND` is unset. `true` or `1` selects Agent Platform. The Google Gen AI SDK reads it too, so gmn prints a hint to stderr when it decides the backend. |
+| `GOOGLE_CLOUD_PROJECT` | none | Used when `GMN_PROJECT` is unset. |
+| `GOOGLE_CLOUD_LOCATION` | `global` | Used when `GMN_LOCATION` is unset. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | none | Credentials file for ADC. Takes priority over the gcloud ADC file. |
 
 ## Commands on Agent Platform
