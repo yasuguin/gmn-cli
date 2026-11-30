@@ -133,8 +133,8 @@ npx skills add yasuguin/gmn-cli
 
 各設定は以下の順序で読み込まれ、最初に設定されていたものが優先されます。
 
-1. フラグ: `--backend vertex`, `--project`, `--location`
-2. 環境変数: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`。無ければ共有の名前 `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
+1. フラグ: `--backend vertex`（`--backend agent-platform` も可）, `--project`, `--location`
+2. 環境変数: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`。無ければ共有の名前 `GOOGLE_GENAI_USE_ENTERPRISE`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
 3. 設定ファイル: `~/.config/gmn/config.yaml`
 4. デフォルト: `gemini` バックエンド、ロケーション `global`
 
@@ -165,10 +165,11 @@ API キーは Agent Platform には送信されません。
 | 変数 | 既定値 | 説明 |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | なし | Gemini API の API キー。Agent Platform には送信されません。 |
-| `GMN_BACKEND` | `gemini` | `vertex` で Agent Platform、`gemini` で Gemini API を使います。gmn だけが読みます。 |
+| `GMN_BACKEND` | `gemini` | `vertex`（`agent-platform` も可）で Agent Platform、`gemini` で Gemini API を使います。gmn だけが読みます。 |
 | `GMN_PROJECT` | なし | Agent Platform で使う Google Cloud のプロジェクト。gmn だけが読みます。 |
 | `GMN_LOCATION` | `global` | Agent Platform のロケーション。gmn だけが読みます。 |
-| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | `GMN_BACKEND` が無いときに使います。`true` か `1` で Agent Platform。Google Gen AI SDK も読むので、これで接続先が決まったときは stderr に Hint を出します。 |
+| `GOOGLE_GENAI_USE_ENTERPRISE` | `false` | `GMN_BACKEND` が無いときに使います。`true` か `1` で Agent Platform。Google Gen AI SDK が `GOOGLE_GENAI_USE_VERTEXAI` の後継として足した名前で、SDK と同じく `GOOGLE_GENAI_USE_VERTEXAI` より優先します。これで接続先が決まったときは stderr に Hint を出します。 |
+| `GOOGLE_GENAI_USE_VERTEXAI` | `false` | `GMN_BACKEND` と `GOOGLE_GENAI_USE_ENTERPRISE` が無いときに使います。`true` か `1` で Agent Platform。Google Gen AI SDK も読むので、これで接続先が決まったときは stderr に Hint を出します。 |
 | `GOOGLE_CLOUD_PROJECT` | なし | `GMN_PROJECT` が無いときに使います。 |
 | `GOOGLE_CLOUD_LOCATION` | `global` | `GMN_LOCATION` が無いときに使います。 |
 | `GOOGLE_APPLICATION_CREDENTIALS` | なし | ADC の認証情報ファイル。gcloud の ADC ファイルより優先されます。 |

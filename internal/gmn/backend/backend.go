@@ -25,6 +25,9 @@ const (
 	Gemini = "gemini"
 	// Vertex は Agent Platform（旧 Vertex AI）。CLI の値は公式 SDK に合わせて vertex。
 	Vertex = "vertex"
+	// AgentPlatformAlias は Vertex の別名。Google が Vertex AI を Gemini Enterprise Agent Platform に
+	// 改名したため、新しい名前でも受け付ける。解決後は Vertex に揃え、whoami などの表示は変えない。
+	AgentPlatformAlias = "agent-platform"
 
 	// DefaultLocation は location を指定しなかったときの値。
 	DefaultLocation = "global"
@@ -38,8 +41,10 @@ const (
 	EnvProject  = "GMN_PROJECT"
 	EnvLocation = "GMN_LOCATION"
 
-	// sharedUseVertexEnv は Google Gen AI SDK と共有の名前。gmn 専用の名前が無いときだけ読む。
-	sharedUseVertexEnv = "GOOGLE_GENAI_USE_VERTEXAI"
+	// sharedUseEnterpriseEnv・sharedUseVertexEnv は Google Gen AI SDK と共有の名前。gmn 専用の名前が無いときだけ読む。
+	// ENTERPRISE は改名後に SDK が足した後継の名前で、SDK と同じく両方あれば ENTERPRISE を優先する。
+	sharedUseEnterpriseEnv = "GOOGLE_GENAI_USE_ENTERPRISE"
+	sharedUseVertexEnv     = "GOOGLE_GENAI_USE_VERTEXAI"
 )
 
 // Settings は解決済みの接続先。Source は "flag"・"env"・"config"・"default"・"unset"。
@@ -84,7 +89,7 @@ func RegisterFlags(root *cobra.Command) {
 		return
 	}
 	pf := root.PersistentFlags()
-	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform). env: GMN_BACKEND (or GOOGLE_GENAI_USE_VERTEXAI=true), config: backend")
+	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform; agent-platform also works). env: GMN_BACKEND (or GOOGLE_GENAI_USE_ENTERPRISE=true / GOOGLE_GENAI_USE_VERTEXAI=true), config: backend")
 	pf.String("project", "", "Google Cloud project for --backend vertex (env: GMN_PROJECT or GOOGLE_CLOUD_PROJECT, config: project)")
 	pf.String("location", "", "Agent Platform location for --backend vertex (env: GMN_LOCATION or GOOGLE_CLOUD_LOCATION, config: location; default: global)")
 	for _, name := range []string{"backend", "project", "location"} {
@@ -97,13 +102,15 @@ func RegisterFlags(root *cobra.Command) {
 func Resolve(cmd *cobra.Command) (Settings, error) {
 	var s Settings
 	if v, changed := flagutil.GetStringFlag(cmd, "backend"); changed && v != "" {
-		s.Backend, s.BackendSource = strings.ToLower(strings.TrimSpace(v)), "flag"
-	} else if v := strings.ToLower(strings.TrimSpace(os.Getenv(EnvBackend))); v != "" {
+		s.Backend, s.BackendSource = normalize(v), "flag"
+	} else if v := normalize(os.Getenv(EnvBackend)); v != "" {
 		s.Backend, s.BackendSource, s.BackendEnv = v, "env", EnvBackend
+	} else if v := parseUseVertexEnv(os.Getenv(sharedUseEnterpriseEnv)); v != "" {
+		s.Backend, s.BackendSource, s.BackendEnv = v, "env", sharedUseEnterpriseEnv
 	} else if v := parseUseVertexEnv(os.Getenv(sharedUseVertexEnv)); v != "" {
 		s.Backend, s.BackendSource, s.BackendEnv = v, "env", sharedUseVertexEnv
 	} else if v := config.GetConfigValue("backend"); v != "" {
-		s.Backend, s.BackendSource = strings.ToLower(strings.TrimSpace(v)), "config"
+		s.Backend, s.BackendSource = normalize(v), "config"
 	} else {
 		s.Backend, s.BackendSource = Gemini, "default"
 	}
@@ -112,7 +119,7 @@ func Resolve(cmd *cobra.Command) (Settings, error) {
 		if s.BackendEnv != "" {
 			from = s.BackendEnv
 		}
-		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q", s.Backend, from, Gemini, Vertex))
+		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q (or %q)", s.Backend, from, Gemini, Vertex, AgentPlatformAlias))
 	}
 
 	s.Project, s.ProjectSource = pick(cmd, "project", []string{EnvProject, "GOOGLE_CLOUD_PROJECT"}, "")
@@ -139,7 +146,16 @@ func pick(cmd *cobra.Command, flag string, envs []string, def string) (string, s
 	return "", "unset"
 }
 
-// parseUseVertexEnv は共有の GOOGLE_GENAI_USE_VERTEXAI を backend 値にする。
+// normalize は backend の値を小文字にそろえ、別名 agent-platform を vertex に読み替える。
+func normalize(v string) string {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if v == AgentPlatformAlias {
+		return Vertex
+	}
+	return v
+}
+
+// parseUseVertexEnv は共有の GOOGLE_GENAI_USE_ENTERPRISE・GOOGLE_GENAI_USE_VERTEXAI を backend 値にする。
 // true/1 は vertex、false/0 は gemini（設定ファイルの vertex を環境変数で戻せる）、それ以外は未指定。
 func parseUseVertexEnv(v string) string {
 	switch strings.ToLower(strings.TrimSpace(v)) {
@@ -164,9 +180,9 @@ func Apply(cmd *cobra.Command) error {
 	current.Store(&s)
 	// 共有の名前は Google Gen AI SDK 向けに export されていることがあり、gmn の接続先が意図せず変わる。
 	// 実行のたびに読むエージェントにも届くよう stderr に出す（stdout は機械が読むので汚さない）。
-	if s.BackendEnv == sharedUseVertexEnv {
+	if s.BackendEnv == sharedUseEnterpriseEnv || s.BackendEnv == sharedUseVertexEnv {
 		fmt.Fprintf(cmd.ErrOrStderr(), "Hint: backend %s was taken from %s, which the Google Gen AI SDK also reads. To set gmn only, use %s=%s instead.\n",
-			s.Backend, sharedUseVertexEnv, EnvBackend, s.Backend)
+			s.Backend, s.BackendEnv, EnvBackend, s.Backend)
 	}
 	adcPending.Store(false)
 	projectMissing.Store(false)

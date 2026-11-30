@@ -610,12 +610,13 @@ func isolatedEnv(home string, overrides map[string]string) []string {
 
 		// gmn: gmn の接続先。実行環境の値がテストに混ざらないようにする。
 		// 本家の行の桁揃えを崩さないよう、空行で区切って末尾に置く。
-		"GOOGLE_GENAI_USE_VERTEXAI": true,
-		"GOOGLE_CLOUD_PROJECT":      true,
-		"GOOGLE_CLOUD_LOCATION":     true,
-		"GMN_BACKEND":               true,
-		"GMN_PROJECT":               true,
-		"GMN_LOCATION":              true,
+		"GOOGLE_GENAI_USE_VERTEXAI":   true,
+		"GOOGLE_GENAI_USE_ENTERPRISE": true,
+		"GOOGLE_CLOUD_PROJECT":        true,
+		"GOOGLE_CLOUD_LOCATION":       true,
+		"GMN_BACKEND":                 true,
+		"GMN_PROJECT":                 true,
+		"GMN_LOCATION":                true,
 
 		// gmn: ADC の資格情報の探索先。開発者の gcloud ログインがテストに混ざらないようにする。
 		"GOOGLE_APPLICATION_CREDENTIALS": true,
