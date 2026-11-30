@@ -74,8 +74,10 @@ func HelpFooterLines() []string {
 	if !Enabled() {
 		return nil
 	}
+	// help だけを見た人が Google の公式の窓口や必要な支払いと誤解しないよう、非公式であることと任意であることを書く。
 	return []string{
+		Name + " is an unofficial fork of google-gemini/" + baseProject + ", not affiliated with Google.",
 		"Bugs and ideas: " + Name + " feedback bug|feature|question|idea --title ...   (drafts only; posts with --submit)",
-		"Support " + Name + ": https://buymeacoffee.com/yasuguin",
+		"Support " + Name + " (optional): https://buymeacoffee.com/yasuguin",
 	}
 }
