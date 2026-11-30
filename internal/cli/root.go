@@ -690,9 +690,7 @@ func compactRootHelpFooter(cmd *cobra.Command) string {
 	}
 	lines = append(lines, "Globals (auth, network, output): "+rootName+" --help-global")
 	lines = append(lines, "Setup: export GEMINI_API_KEY=...   or   "+rootName+" configure")
-	if line := gmn.SupportLine(); line != "" { // gmn: 寄付の導線は root の help にだけ出す
-		lines = append(lines, line)
-	}
+	lines = append(lines, gmn.HelpFooterLines()...) // gmn: 報告先と寄付の導線は root の help にだけ出す
 	return guidance.Docs(cmd, strings.Join(lines, string(rune(10)))) // gmn: Agent Platform では API key の案内を ADC の案内に替える
 }
 

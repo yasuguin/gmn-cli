@@ -12,6 +12,7 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/clierrors"
 	"github.com/google-gemini/gemini-api-cli/internal/config"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn"
+	"github.com/google-gemini/gemini-api-cli/internal/gmn/feedback"
 )
 
 // Run は gmn を実行して終了コードを返す。
@@ -28,6 +29,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+
+	root.AddCommand(feedback.NewCommand(cli.Version))
 
 	// 本家の文面は gemini-api を直書きしているので、出力の手前で置き換える。
 	errW := gmn.NewWriter(stderr)
