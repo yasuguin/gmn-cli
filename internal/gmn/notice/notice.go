@@ -52,6 +52,7 @@ type State struct {
 	AttemptedAt     time.Time `json:"update_attempted_at,omitzero"` // 最後に問い合わせを始めた時刻
 	Latest          string    `json:"latest_version,omitempty"`     // 最後に分かった最新版
 	NotifiedAt      time.Time `json:"update_notified_at,omitzero"`  // 最後に更新を知らせた時刻
+	SkillNotifiedAt time.Time `json:"skill_notified_at,omitzero"`   // 最後に agent skill の更新を知らせた時刻
 }
 
 // stateMu は同じプロセスの中での state.json の読み書きを順番にする（更新の問い合わせは別の goroutine で書く）。

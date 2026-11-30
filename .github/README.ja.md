@@ -275,6 +275,8 @@ API キーは Agent Platform には送信されません。
 
 AI エージェントの中・CI・stderr が端末でないときは、何も出さず、何も送りません。`-o json`/`--jq` では出さず、stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
 
+agent skill は、gmn を更新しても入れた時点の写しのまま残ります。1 日 1 回まで、gmn はよく使われる skill の置き場所（`~/.agents/skills`・`~/.claude/skills`・`~/.codex/skills`・`$CLAUDE_CONFIG_DIR/skills`・`$CODEX_HOME/skills`、と今いるディレクトリの同じ場所）にある `gmn-cli/SKILL.md` を見て、この gmn より古ければ、更新のコマンド（`npx skills update gmn-cli -g` など）を stderr に 1 行出します。上のお知らせと違い、skill を読むのはエージェントなので、AI エージェントの中でも出します。読むのは手元のファイルだけで、何も送りません。CI と `GMN_NO_UPDATE_NOTIFIER=1` のときは出しません。
+
 ## 支援
 
 gmn が役に立ったら、[Buy Me a Coffee](https://buymeacoffee.com/yasuguin) から保守を支援できます。任意で、支援の有無で機能は変わりません。

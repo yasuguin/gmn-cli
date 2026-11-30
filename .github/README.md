@@ -275,6 +275,8 @@ When you run gmn yourself in a terminal, gmn tells you about new versions on std
 
 Nothing is shown and nothing is sent when gmn runs under an AI agent, in CI, or without a terminal on stderr. Nothing is shown with `-o json`/`--jq`, and stdout is never touched. gmn keeps what it needs in `~/.config/gmn/state.json`. Set `GMN_NO_UPDATE_NOTIFIER=1` to turn both off.
 
+The agent skill stays as the copy you installed, even after gmn is upgraded. At most once a day, gmn looks for `gmn-cli/SKILL.md` in the usual skill folders (`~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, `$CLAUDE_CONFIG_DIR/skills`, `$CODEX_HOME/skills`, and the same folders in the current directory). If one is older than this gmn, it prints one line on stderr with the update command, such as `npx skills update gmn-cli -g`. Unlike the notices above, this line also appears under AI agents, because agents are the ones that read the skill. It reads only local files and sends nothing. It is not shown in CI or with `GMN_NO_UPDATE_NOTIFIER=1`.
+
 ## Support
 
 If gmn saves you time, you can support its maintenance at [Buy Me a Coffee](https://buymeacoffee.com/yasuguin). It is optional, and gmn works the same either way.

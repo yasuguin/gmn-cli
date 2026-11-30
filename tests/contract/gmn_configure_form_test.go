@@ -15,7 +15,7 @@ import (
 func runGmnWithStdin(t *testing.T, home, stdin string, args ...string) commandResult {
 	t.Helper()
 	cmd := exec.Command(buildGmnBinary(t), args...)
-	cmd.Env = isolatedEnv(home, nil)
+	cmd.Env = gmnEnv(home, nil)
 	cmd.Stdin = strings.NewReader(stdin)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
