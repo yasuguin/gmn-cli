@@ -357,6 +357,13 @@ func TestGmnBackendAgentPlatformはvertexの別名(t *testing.T) {
 	if got := dryRunURL(t, t.TempDir(), map[string]string{"GMN_BACKEND": "Agent-Platform", "GMN_PROJECT": "my-proj"}); got != want {
 		t.Errorf("GMN_BACKEND=Agent-Platform の url = %s", got)
 	}
+	// Google Gen AI SDK の呼び名（BackendEnterprise）に合わせた enterprise も別名
+	if got := dryRunURL(t, t.TempDir(), nil, "--backend", "enterprise", "--project", "my-proj"); got != want {
+		t.Errorf("--backend enterprise の url = %s", got)
+	}
+	if got := dryRunURL(t, t.TempDir(), map[string]string{"GMN_BACKEND": "Enterprise", "GMN_PROJECT": "my-proj"}); got != want {
+		t.Errorf("GMN_BACKEND=Enterprise の url = %s", got)
+	}
 	home := t.TempDir()
 	writeGmnConfig(t, home, "backend: agent-platform\nproject: my-proj\n")
 	if got := dryRunURL(t, home, nil); got != want {
@@ -378,7 +385,7 @@ func TestGmnBackendAgentPlatformはvertexの別名(t *testing.T) {
 
 func TestGmnBackend不正なbackendの案内にagent_platformが出る(t *testing.T) {
 	result := runGmn(t, t.TempDir(), nil, "--no-interactive", "--backend", "nope", "whoami")
-	if exitCodeOf(result.err) != 2 || !strings.Contains(result.stderr, "agent-platform") {
+	if exitCodeOf(result.err) != 2 || !strings.Contains(result.stderr, "agent-platform") || !strings.Contains(result.stderr, "enterprise") {
 		t.Errorf("err = %v, stderr = %s", result.err, result.stderr)
 	}
 }

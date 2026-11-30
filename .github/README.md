@@ -133,7 +133,7 @@ npx skills add yasuguin/gmn-cli
 
 Each setting is read in this order, and the first one set wins:
 
-1. Flag: `--backend vertex` (or `--backend agent-platform`), `--project`, `--location`
+1. Flag: `--backend vertex` (or `agent-platform`, `enterprise`), `--project`, `--location`
 2. Environment: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`. If unset, the shared names `GOOGLE_GENAI_USE_ENTERPRISE`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` are read
 3. Config file `~/.config/gmn/config.yaml`
 4. Default: `gemini` backend, location `global`
@@ -165,7 +165,7 @@ Environment variables:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | none | API key for the Gemini API. Not sent to Agent Platform. |
-| `GMN_BACKEND` | `gemini` | `vertex` (or `agent-platform`) selects Agent Platform, `gemini` the Gemini API. Read by gmn only. |
+| `GMN_BACKEND` | `gemini` | `vertex` (or `agent-platform`, `enterprise`) selects Agent Platform, `gemini` the Gemini API. Read by gmn only. |
 | `GMN_PROJECT` | none | Google Cloud project for Agent Platform. Read by gmn only. |
 | `GMN_LOCATION` | `global` | Agent Platform location. Read by gmn only. |
 | `GOOGLE_GENAI_USE_ENTERPRISE` | `false` | Used when `GMN_BACKEND` is unset. `true` or `1` selects Agent Platform. The Google Gen AI SDK's newer name for `GOOGLE_GENAI_USE_VERTEXAI`; takes priority over it, as in the SDK. gmn prints a hint to stderr when it decides the backend. |
