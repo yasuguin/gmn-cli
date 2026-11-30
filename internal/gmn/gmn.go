@@ -75,7 +75,7 @@ func HelpFooterLines() []string {
 		return nil
 	}
 	return []string{
-		"Bugs and ideas: " + Name + " feedback bug|feature --title ...   (AI agents welcome)",
+		"Bugs and ideas: " + Name + " feedback bug|feature --title ...   (drafts only; files with --submit)",
 		"Support " + Name + ": https://buymeacoffee.com/yasuguin",
 	}
 }
