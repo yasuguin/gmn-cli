@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -155,9 +156,15 @@ func parseVersion(v string) (version, bool) {
 		}
 		out.nums[i] = n
 	}
+	// 版は端末にそのまま出すので、pre-release の部分は semver の文字だけに限る（制御文字で表示を書き換えさせない）。
+	if pre != "" && !preRelease.MatchString(pre) {
+		return version{}, false
+	}
 	out.pre = pre
 	return out, true
 }
+
+var preRelease = regexp.MustCompile(`^[0-9A-Za-z.-]+$`)
 
 // UpgradeHint は、実行ファイルの場所から入れた方法を推し量り、それに合う更新コマンドを返す。
 // 分からなければ install.sh（Windows はダウンロードのページ）を示す。

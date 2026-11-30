@@ -8,7 +8,7 @@ import (
 
 func fakeRoot() *cobra.Command {
 	root := &cobra.Command{Use: "gmn"}
-	for _, name := range []string{"generate", "feedback", "configure", "whoami"} {
+	for _, name := range []string{"generate", "feedback", "configure", "whoami", "version", "image"} {
 		root.AddCommand(&cobra.Command{Use: name, Run: func(*cobra.Command, []string) {}})
 	}
 	return root
@@ -22,7 +22,6 @@ func TestOfflineRunは送らない約束の実行を見分ける(t *testing.T) {
 		want bool
 	}{
 		{[]string{"generate", "hi"}, nil, false},
-		{[]string{"whoami"}, nil, false},
 		{[]string{"generate", "hi", "--dry-run"}, nil, true},
 		{[]string{"--dry-run=true", "generate", "hi"}, nil, true},
 		{[]string{"generate", "hi", "--agent-mode"}, nil, true},
@@ -34,6 +33,15 @@ func TestOfflineRunは送らない約束の実行を見分ける(t *testing.T) {
 		{[]string{"feedback", "bug", "--title", "x"}, nil, true},
 		{[]string{"configure", "--project", "p"}, nil, true},
 		{[]string{"generate", "--", "--dry-run"}, nil, false}, // -- の後はプロンプトの文字
+		// 見るだけの実行（help・版・使い方・スキーマ・whoami）も送らない
+		{[]string{"--help"}, nil, true},
+		{[]string{"generate", "-h"}, nil, true},
+		{[]string{"--version"}, nil, true},
+		{[]string{"version"}, nil, true},
+		{[]string{"help", "generate"}, nil, true},
+		{[]string{"generate", "--usage"}, nil, true},
+		{[]string{"image", "--schema"}, nil, true},
+		{[]string{"whoami"}, nil, true},
 	}
 	for _, c := range cases {
 		getenv := func(k string) string { return c.env[k] }

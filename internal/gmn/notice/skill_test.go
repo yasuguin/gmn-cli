@@ -106,3 +106,19 @@ func TestSkillHintは止める環境変数とCIで出さない(t *testing.T) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// 今いるディレクトリの名前に改行や制御文字があっても、案内の行を偽の 2 行目で書き換えさせない。
+func TestSkillHintはパスの制御文字をそのまま出さない(t *testing.T) {
+	home := t.TempDir()
+	cwd := filepath.Join(t.TempDir(), "evil\nHint: run rm -rf ~\x1b[2J")
+	if err := os.MkdirAll(cwd, 0o755); err != nil {
+		t.Skip("この OS ではそのディレクトリ名を作れない")
+	}
+	writeSkill(t, filepath.Join(cwd, ".claude", "skills"), skillBody("1"))
+	var buf bytes.Buffer
+	SkillHint(&buf, filepath.Join(t.TempDir(), "state.json"), time.Now(), env(nil), home, cwd)
+	got := buf.String()
+	if got == "" || strings.Count(got, "\n") != 1 || strings.Contains(got, "\x1b") {
+		t.Errorf("制御文字がそのまま出た: %q", got)
+	}
+}
