@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // gmn feedback の契約。エージェント（Claude Code など）が gmn の不具合や要望を fork の Issues に
@@ -81,6 +82,56 @@ func TestGmnFeedbackは秘密とホームのパスを伏せる(t *testing.T) {
 	}
 }
 
+func TestGmnFeedbackは形の無い認証情報とprojectとメールも伏せる(t *testing.T) {
+	home := t.TempDir()
+	writeGmnConfig(t, home, "globals:\n  user_project: billing-corp-x\n")
+	env := map[string]string{
+		"GEMINI_ACCESS_TOKEN":            "opaque-token-0123456789",
+		"GMN_PROJECT":                    "corp-secret-proj",
+		"GOOGLE_APPLICATION_CREDENTIALS": "/etc/corp/sa-key.json",
+	}
+	body := "api opaque-api-key-9876543210 token opaque-token-0123456789 project corp-secret-proj " +
+		"billing billing-corp-x sa runner@corp-secret-proj.iam.gserviceaccount.com mail alice@example.co.jp cred /etc/corp/sa-key.json"
+	result := runGmn(t, home, env, "--no-keyring", "-o", "json", "--api-key", "opaque-api-key-9876543210",
+		"feedback", "bug", "--title", "fails on corp-secret-proj", "--body", body)
+	if result.err != nil {
+		t.Fatalf("feedback failed: %v\n%s", result.err, result.stderr)
+	}
+	for _, bad := range []string{"opaque-api-key-9876543210", "opaque-token-0123456789", "corp-secret-proj",
+		"billing-corp-x", "runner@", "alice@example.co.jp", "/etc/corp/sa-key.json"} {
+		if strings.Contains(result.stdout, bad) {
+			t.Errorf("出力に %q が残っている:\n%s", bad, result.stdout)
+		}
+	}
+}
+
+func TestGmnFeedbackは長い本文を文字の途中で切らず環境の欄を残す(t *testing.T) {
+	body := strings.Repeat("日本語の長い説明です。", 2000)
+	result := runGmn(t, t.TempDir(), nil, "--no-keyring", "-o", "json", "feedback", "bug", "--title", "長い", "--body", body)
+	if result.err != nil {
+		t.Fatalf("feedback failed: %v\n%s", result.err, result.stderr)
+	}
+	r := parseFeedback(t, result.stdout)
+	if len(r.URL) > 8000 {
+		t.Errorf("URL が長すぎる: %d", len(r.URL))
+	}
+	u, err := url.Parse(r.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := u.Query().Get("body")
+	if !utf8.ValidString(got) {
+		t.Error("URL の本文が UTF-8 として壊れている")
+	}
+	if !strings.Contains(got, "OS/arch") || !strings.Contains(got, "truncated") {
+		t.Errorf("切った本文に環境の欄か切った印が無い:\n%s", got[max(0, len(got)-400):])
+	}
+	// 下書き（JSON の body）は切らない
+	if !strings.Contains(r.Body, body) {
+		t.Error("下書きの本文まで切られている")
+	}
+}
+
 // fakeGh は引数と stdin を記録し、起票した issue の URL を返す偽の gh を置いたディレクトリを返す。
 func fakeGh(t *testing.T) (dir, logPath string) {
 	t.Helper()
@@ -146,10 +197,19 @@ func TestGmnFeedbackのsubmitはghが無ければURLを示して失敗する(t *
 	}
 }
 
-func TestGmnFeedbackはtitleが無ければ終了コード2(t *testing.T) {
-	result := runGmn(t, t.TempDir(), nil, "--no-keyring", "feedback", "bug")
-	if result.err == nil || exitCodeOf(result.err) != 2 {
-		t.Fatalf("err = %v\n%s", result.err, result.stderr)
+func TestGmnFeedbackはtitleか種類が無ければ終了コード2(t *testing.T) {
+	for _, args := range [][]string{{"feedback", "bug"}, {"feedback"}, {"feedback", "nope", "--title", "t"}} {
+		result := runGmn(t, t.TempDir(), nil, append([]string{"--no-keyring"}, args...)...)
+		if result.err == nil || exitCodeOf(result.err) != 2 {
+			t.Errorf("%v: err = %v\n%s", args, result.err, result.stderr)
+		}
+	}
+}
+
+func TestGmnFeedbackのusageが出る(t *testing.T) {
+	result := runGmn(t, t.TempDir(), nil, "--no-keyring", "feedback", "--usage")
+	if result.err != nil || !strings.Contains(result.stdout, "--submit") {
+		t.Errorf("feedback --usage: err = %v\n%s%s", result.err, result.stdout, result.stderr)
 	}
 }
 

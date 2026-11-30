@@ -43,7 +43,9 @@ func NewCommand(baseVersion string) *cobra.Command {
 		Short:     "Report a gmn bug or idea to the fork's Issues, or show how to open a PR",
 		GroupID:   "manage",
 		ValidArgs: kinds,
-		Args:      cobra.ExactArgs(1),
+		// 必須の引数でも ExactArgs にしない。cobra の引数検査は --usage より先に走り、
+		// 引数なしの --usage が runtime error になるため、RunE で終了コード 2 にする。
+		Args: cobra.MaximumNArgs(1),
 		Long: `Report a gmn bug or feature request to https://github.com/` + Repo + `/issues,
 or show how to propose a change as a pull request.
 
@@ -63,6 +65,9 @@ data out of the body; describe the command and what went wrong instead.`,
   gmn feedback feature --title "add --seed to image" --body-file notes.md --submit
   gmn feedback pr`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return flagutil.WithCLIValidation(errors.New("choose a type: gmn feedback bug|feature|pr (see gmn feedback --help)"))
+			}
 			return run(cmd, args[0], baseVersion)
 		},
 	}
@@ -94,13 +99,14 @@ func run(cmd *cobra.Command, kind, baseVersion string) error {
 	}
 
 	s, _ := backend.Resolve(cmd)
-	mask := newMasker(s.Project)
+	mask := newMasker(cmd, s.Project)
+	text, footer := mask(body), mask(environment(baseVersion, s))
 	draft := Draft{
 		Repo:  Repo,
 		Title: mask(kind + ": " + strings.TrimSpace(title)),
-		Body:  mask(composeBody(body, baseVersion, s)),
+		Body:  joinBody(text, footer),
 	}
-	draft.URL = newIssueURL(draft.Title, draft.Body)
+	draft.URL = newIssueURL(draft.Title, text, footer)
 
 	submit, _ := cmd.Flags().GetBool("submit")
 	if dryRun, _ := flagutil.GetBoolFlag(cmd, "dry-run"); dryRun {
@@ -145,12 +151,16 @@ func readBody(cmd *cobra.Command) (string, error) {
 	return strings.TrimSpace(string(data)), nil
 }
 
-func composeBody(body, baseVersion string, s backend.Settings) string {
-	var b strings.Builder
-	if body != "" {
-		b.WriteString(body)
-		b.WriteString("\n\n")
+func joinBody(text, footer string) string {
+	if text == "" {
+		return footer
 	}
+	return text + "\n\n" + footer
+}
+
+// environment は本文の末尾に足す環境の欄。
+func environment(baseVersion string, s backend.Settings) string {
+	var b strings.Builder
 	b.WriteString("---\nEnvironment (added by `gmn feedback`):\n")
 	fmt.Fprintf(&b, "- gmn: %s (base gemini-api-cli %s)\n", gmn.Version, baseVersion)
 	fmt.Fprintf(&b, "- OS/arch: %s/%s\n", runtime.GOOS, runtime.GOARCH)
@@ -165,15 +175,40 @@ var tokenPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`1//[0-9A-Za-z_-]{20,}`),  // OAuth のリフレッシュトークン
 }
 
+var emailPattern = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
+
 // newMasker は公開の Issues に出してはいけない値を伏せる関数を返す。
-// 認証情報・project（社内の名前を含みがち）・ホームのパス（ユーザー名を含む）が対象。
-func newMasker(project string) func(string) string {
+// 認証情報（形の決まったものは形で、決まらないものは解決した値で）・メールアドレス（サービスアカウントを含む）・
+// project と課金先の project（社内の名前を含みがち）・ADC のファイルのパス・ホームのパス（ユーザー名を含む）が対象。
+// keyring は読まない（feedback のためにキーチェーンの確認を出したくない。Gemini の key は AIza の形で伏せられる）。
+func newMasker(cmd *cobra.Command, project string) func(string) string {
 	var secrets []string
-	for _, name := range []string{"GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_ACCESS_TOKEN"} {
-		if v := strings.TrimSpace(os.Getenv(name)); len(v) >= 8 {
+	add := func(v string) {
+		if v = strings.TrimSpace(v); len(v) >= 8 {
 			secrets = append(secrets, v)
 		}
 	}
+	for _, name := range []string{"GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_ACCESS_TOKEN"} {
+		add(os.Getenv(name))
+	}
+	for _, name := range []string{"api-key", "access-token"} {
+		v, _ := config.ResolveExplicitSecurityCredential(cmd, name)
+		add(v)
+		add(config.GetConfigValue(name))
+	}
+	labels := map[string]string{}
+	label := func(v, as string) {
+		if v = strings.TrimSpace(v); len(v) >= 3 {
+			labels[v] = as
+		}
+	}
+	label(project, "<project>")
+	userProject, _ := flagutil.GetStringFlag(cmd, "user-project")
+	if userProject == "" {
+		userProject = config.GetString("user-project")
+	}
+	label(userProject, "<user-project>")
+	label(os.Getenv("GOOGLE_APPLICATION_CREDENTIALS"), "<credentials-file>")
 	home, _ := os.UserHomeDir()
 	return func(s string) string {
 		s = config.ScrubSecrets(s)
@@ -183,8 +218,9 @@ func newMasker(project string) func(string) string {
 		for _, re := range tokenPatterns {
 			s = re.ReplaceAllString(s, "[REDACTED]")
 		}
-		if len(project) >= 3 {
-			s = strings.ReplaceAll(s, project, "<project>")
+		s = emailPattern.ReplaceAllString(s, "<email>")
+		for v, as := range labels {
+			s = strings.ReplaceAll(s, v, as)
 		}
 		if len(home) > 1 {
 			s = strings.ReplaceAll(s, home, "~")
@@ -193,21 +229,21 @@ func newMasker(project string) func(string) string {
 	}
 }
 
-func newIssueURL(title, body string) string {
+// newIssueURL は起票画面の URL。長すぎるときは利用者の文だけを文字単位で切り、環境の欄は残す。
+func newIssueURL(title, text, footer string) string {
 	base := "https://github.com/" + Repo + "/issues/new?"
-	full := base + url.Values{"title": {title}, "body": {body}}.Encode()
-	if len(full) <= maxURLLength {
+	build := func(body string) string { return base + url.Values{"title": {title}, "body": {body}}.Encode() }
+	if full := build(joinBody(text, footer)); len(full) <= maxURLLength {
 		return full
 	}
-	// 長すぎるときは本文を切り、切ったことを本文に残す。
-	note := "\n\n(truncated: paste the rest of the draft here)"
-	for cut := len(body); cut > 0; cut = cut * 3 / 4 {
-		full = base + url.Values{"title": {title}, "body": {body[:cut] + note}}.Encode()
-		if len(full) <= maxURLLength {
+	const note = "\n\n(truncated: paste the rest of the draft here)"
+	runes := []rune(text)
+	for cut := len(runes) * 3 / 4; cut > 0; cut = cut * 3 / 4 {
+		if full := build(joinBody(string(runes[:cut])+note, footer)); len(full) <= maxURLLength {
 			return full
 		}
 	}
-	return base + url.Values{"title": {title}}.Encode()
+	return build(joinBody(strings.TrimSpace(note), footer))
 }
 
 func submitWithGh(cmd *cobra.Command, d Draft) (string, error) {
