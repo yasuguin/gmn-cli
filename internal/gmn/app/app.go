@@ -7,13 +7,19 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"strings"
 
 	"github.com/google-gemini/gemini-api-cli/internal/cli"
 	"github.com/google-gemini/gemini-api-cli/internal/clierrors"
 	"github.com/google-gemini/gemini-api-cli/internal/config"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/feedback"
+	"github.com/google-gemini/gemini-api-cli/internal/gmn/notice"
+	"github.com/google-gemini/gemini-api-cli/internal/output"
 	"github.com/google-gemini/gemini-api-cli/internal/usage"
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // Run は gmn を実行して終了コードを返す。
@@ -51,7 +57,11 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	ctx, stop := cli.InterruptContext(context.Background())
 	defer stop()
 
-	if err := cli.ExecuteRoot(ctx, root, args); err != nil {
+	err = cli.ExecuteRoot(ctx, root, args)
+	if err == nil && notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version) && humanRun(root, args) {
+		notice.WhatsNew(errW, notice.StatePath(config.GetConfigPath()), gmn.Version)
+	}
+	if err != nil {
 		var rendered interface{ Rendered() bool }
 		if !errors.As(err, &rendered) || !rendered.Rendered() {
 			fmt.Fprintln(errW, config.ScrubSecrets(err.Error()))
@@ -59,4 +69,28 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return clierrors.ExitCode(err)
 	}
 	return 0
+}
+
+// isTerminal は w が端末かを返す。
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
+
+// humanRun は、実行したコマンドが人に向けたものかを返す（コマンドを走らせた後に分かる条件）。
+// agent mode・機械向けの出力（-o json・--jq）・シェルの補完ではお知らせを出さない。
+func humanRun(root *cobra.Command, args []string) bool {
+	if output.IsAgentMode() {
+		return false
+	}
+	cmd, _, err := root.Find(args)
+	if err != nil || cmd == nil {
+		return false
+	}
+	for c := cmd; c != nil; c = c.Parent() {
+		if c.Name() == "completion" || strings.HasPrefix(c.Name(), "__") {
+			return false
+		}
+	}
+	return !output.IsMachineMode(cmd)
 }

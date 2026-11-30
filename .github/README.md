@@ -224,6 +224,10 @@ The fork takes in upstream releases only, not unreleased changes on upstream `ma
 - Security: [SECURITY.md](SECURITY.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## Notices
+
+When you run gmn yourself in a terminal, the first run after an upgrade prints one line on stderr with a link to what changed. Nothing is shown to AI agents, in CI, in pipes, or with `-o json`/`--jq`, and stdout is never touched. gmn remembers the last version it showed in `~/.config/gmn/state.json`. Set `GMN_NO_UPDATE_NOTIFIER=1` to turn this off.
+
 ## Support
 
 If gmn saves you time, you can support its maintenance at [Buy Me a Coffee](https://buymeacoffee.com/yasuguin). It is optional, and gmn works the same either way.
