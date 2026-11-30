@@ -14,7 +14,7 @@ gmn image "A friendly robot mascot" --out ./assets/
 gmn transcribe -i meeting.mp3 --format srt --out meeting.srt
 ```
 
-`gmn` は [google-gemini/gemini-api-cli](https://github.com/google-gemini/gemini-api-cli) の非公式の fork で、Google とは関係ありません。upstream の `gemini-api` コマンドと競合せず併用できます。基本的な使い方は [upstream の README](https://github.com/google-gemini/gemini-api-cli#readme) を参照してください。この README では、本 fork で追加された点のみを説明します。
+`gmn` は [google-gemini/gemini-api-cli](https://github.com/google-gemini/gemini-api-cli) の非公式の fork で、Google とは関係ありません。upstream の `gemini-api` コマンドと競合せず併用できます。gmn を使うにはこの README だけで足ります。共通のコマンドの例は [upstream の README](https://github.com/google-gemini/gemini-api-cli#readme) にもっとあります。
 
 ## 違い
 
@@ -126,6 +126,35 @@ gmn generate "Write a haiku about APIs"
 ```
 
 課金が発生する呼び出しの前に `whoami` で確認してください。バックエンド、プロジェクト、ロケーションと、それぞれの参照元が表示されます。
+
+環境変数の代わりに、`gmn configure --backend vertex --project my-project` で一度保存しておくこともできます。端末でフラグを付けずに `gmn configure` を実行すると、フォームで設定できます。
+
+## コマンド
+
+- `generate "<プロンプト>"`: プロンプトから文章を作ります。`-i <ファイル>` でファイルを添え、`--stdin` でプロンプトを標準入力から読み、`--system` でシステム指示を渡します。
+- `analyze -i <ファイル> "<質問>"`: PDF・画像・音声・動画・CSV やテキスト・YouTube の URL について質問します。
+- `transcribe -i <ファイル> --format md|text|json|srt`: 音声や動画を文字に起こします。
+- `image "<プロンプト>" --out <パス>`: 画像を作ります。`-i <画像>` を足すと、その画像を直します。
+- `tts "<文章>" --out <ファイル>.wav`: 音声を作ります。`--voice` で声を選び、`--multi-speaker "A=Kore,B=Puck"` で対話を読み上げます。
+- `music`・`video`: 音楽と動画を作ります。
+- `agent run`・`agent status`・`agent cancel`: モデルやマネージドエージェントを、バックグラウンドも含めて動かします。
+- `models`・`models list`: モデルの一覧と、手元の認証情報で使えるモデルを出します。
+- `files upload`: 大きなファイルを上げます（Gemini API だけ。Agent Platform では `gs://` の URI を `-i` に渡します）。
+- `configure`・`whoami`: 設定を保存し、使われるバックエンド・プロジェクト・認証情報を表示します。
+- `feedback`: この fork への不具合の報告や質問の下書きを作ります。
+
+フラグと例は `gmn <コマンド> --help` ですべて見られます。
+
+## スクリプトとエージェント向けのフラグ
+
+- `--timeout 3m`: スクリプトやエージェントからは必ず付けてください。既定では期限が無く、応答が来ないと待ち続けます。
+- `--dry-run`: 送らずにリクエストを表示します。認証情報は伏せます。
+- `-o json`・`--jq '<式>'`: 機械が読む形で出力します。
+- `--no-interactive`: 質問やフォームを出しません。
+- `--agent-mode`: エラーを直し方付きの構造化した形で stderr に出します。
+- 終了コード: `0` 成功、`1` 実行時のエラー、`2` 使い方の誤り（Agent Platform に無いコマンドを含む）、`3` 認証・認可のエラー。
+
+`gmn --help-global` で、全体のフラグ（認証・通信・出力）をすべて見られます。
 
 ## エージェントから使う
 

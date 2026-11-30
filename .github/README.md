@@ -14,7 +14,7 @@ gmn image "A friendly robot mascot" --out ./assets/
 gmn transcribe -i meeting.mp3 --format srt --out meeting.srt
 ```
 
-`gmn` is an unofficial fork of [google-gemini/gemini-api-cli](https://github.com/google-gemini/gemini-api-cli) and is not affiliated with Google. It runs next to the upstream `gemini-api` command without conflict. Upstream usage is documented in the [upstream README](https://github.com/google-gemini/gemini-api-cli#readme); this README covers only what the fork adds.
+`gmn` is an unofficial fork of [google-gemini/gemini-api-cli](https://github.com/google-gemini/gemini-api-cli) and is not affiliated with Google. It runs next to the upstream `gemini-api` command without conflict. This README is enough to use gmn. The [upstream README](https://github.com/google-gemini/gemini-api-cli#readme) has more examples of the shared commands.
 
 ## What is different
 
@@ -126,6 +126,35 @@ gmn generate "Write a haiku about APIs"
 ```
 
 Check `whoami` before a paid call. It shows the backend, project, and location, and where each came from.
+
+To save the backend and project once instead of exporting them, run `gmn configure --backend vertex --project my-project`, or run `gmn configure` in a terminal to fill in a form.
+
+## Commands
+
+- `generate "<prompt>"`: text from a prompt. `-i <file>` adds files, `--stdin` reads the prompt from stdin, `--system` sets the system instruction.
+- `analyze -i <file> "<question>"`: ask about PDFs, images, audio, video, CSV or text files, and YouTube URLs.
+- `transcribe -i <file> --format md|text|json|srt`: transcribe audio or video.
+- `image "<prompt>" --out <path>`: generate an image. Add `-i <image>` to edit one.
+- `tts "<text>" --out <file>.wav`: speech. `--voice` picks a voice, `--multi-speaker "A=Kore,B=Puck"` reads a dialog.
+- `music`, `video`: generate music and video.
+- `agent run`, `agent status`, `agent cancel`: run models and managed agents, including in the background.
+- `models`, `models list`: the model catalog and the models your credentials can use.
+- `files upload`: upload large files (Gemini API only; on Agent Platform, pass a `gs://` URI to `-i`).
+- `configure`, `whoami`: save settings, and show the backend, project, and credential in use.
+- `feedback`: draft a bug report or a question for this fork.
+
+Run `gmn <command> --help` for every flag and example.
+
+## Flags for scripts and agents
+
+- `--timeout 3m`: always set it from scripts and agents. There is no deadline by default, so a call that gets no reply waits forever.
+- `--dry-run`: print the request without sending it. Credentials are masked.
+- `-o json`, `--jq '<expr>'`: machine-readable output.
+- `--no-interactive`: never prompt or open a form.
+- `--agent-mode`: structured errors on stderr, each with a fix.
+- Exit codes: `0` ok, `1` runtime error, `2` usage error (including a command Agent Platform does not serve), `3` authentication or authorization error.
+
+`gmn --help-global` lists all global flags (authentication, network, output).
 
 ## Use from agents
 
