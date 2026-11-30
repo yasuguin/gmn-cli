@@ -155,6 +155,8 @@ main() {
   if ! command -v "$BINARY_NAME" >/dev/null 2>&1; then
     log_info "PATH に ${install_dir} が無い。~/.zshrc か ~/.bashrc に 'export PATH=\"\$PATH:${install_dir}\"' を足す"
   fi
+  # 支援の導線は入れたときに 1 回だけ出す。使うときの出力には出さない。
+  log_info "Support gmn (optional): https://buymeacoffee.com/yasuguin"
 }
 
 main "$@"
