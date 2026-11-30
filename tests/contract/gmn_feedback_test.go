@@ -310,3 +310,24 @@ func TestGmnFeedbackは一部が重なる秘密を長い方から伏せる(t *te
 		}
 	}
 }
+
+// 使われた project だけでなく、上書きされて使われなかった project の設定（共有の環境変数・設定ファイル）も伏せる。
+// 接続先の不具合の報告では、環境変数の値をそのまま本文に貼ることが多い。
+func TestGmnFeedbackは使われなかったprojectの設定も伏せる(t *testing.T) {
+	home := t.TempDir()
+	writeGmnConfig(t, home, "project: corp-config-proj\n")
+	env := map[string]string{
+		"GMN_PROJECT":          "gmn-env-proj",
+		"GOOGLE_CLOUD_PROJECT": "corp-shared-proj",
+	}
+	body := "GOOGLE_CLOUD_PROJECT=corp-shared-proj and config project corp-config-proj"
+	result := runGmn(t, home, env, "--no-keyring", "-o", "json", "feedback", "bug", "--title", "t", "--body", body)
+	if result.err != nil {
+		t.Fatalf("feedback failed: %v\n%s", result.err, result.stderr)
+	}
+	for _, bad := range []string{"corp-shared-proj", "corp-config-proj"} {
+		if strings.Contains(result.stdout, bad) {
+			t.Errorf("出力に %q が残っている:\n%s", bad, result.stdout)
+		}
+	}
+}
