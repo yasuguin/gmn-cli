@@ -224,6 +224,10 @@ API キーは Agent Platform には送信されません。
 - セキュリティ: [SECURITY.md](SECURITY.md)
 - 開発への参加: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## 支援
+
+gmn が役に立ったら、[Buy Me a Coffee](https://buymeacoffee.com/yasuguin) から保守を支援できます。任意で、支援の有無で機能は変わりません。
+
 ## ライセンス
 
 upstream と同じく Apache-2.0 です。[LICENSE](../LICENSE) を参照してください。本 fork で変更されたファイルには `gmn:` コメントが付いています。

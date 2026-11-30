@@ -18,6 +18,8 @@ Supported: darwin-arm64, darwin-x64, linux-arm64, linux-x64, win32-arm64, win32-
 
 Source and issues: https://github.com/yasuguin/gmn-cli
 
+Support (optional): https://buymeacoffee.com/yasuguin
+
 ## 日本語
 
 エージェント・スクリプト・CI 向けの、google-gemini/gemini-api-cli の非公式の fork です。Google とは関係ありません。
@@ -29,3 +31,5 @@ Source and issues: https://github.com/yasuguin/gmn-cli
 対応: darwin-arm64、darwin-x64、linux-arm64、linux-x64、win32-arm64、win32-x64。
 
 ソースと Issues: https://github.com/yasuguin/gmn-cli
+
+支援（任意）: https://buymeacoffee.com/yasuguin

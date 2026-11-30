@@ -67,3 +67,12 @@ func APIKeyDisabled() bool { return apiKeyDisabled.Load() }
 
 // SkipCredential は flagName の認証情報を無視するかを返す。
 func SkipCredential(flagName string) bool { return flagName == "api-key" && APIKeyDisabled() }
+
+// SupportLine は root の --help の末尾に足す寄付の 1 行。fork でないときは空。
+// 通常の出力・サブコマンドの help・--version には出さず、使用の邪魔にしない。
+func SupportLine() string {
+	if !Enabled() {
+		return ""
+	}
+	return "Support " + Name + ": https://buymeacoffee.com/yasuguin"
+}

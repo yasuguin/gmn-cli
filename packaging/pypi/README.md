@@ -16,6 +16,8 @@ Each OS and CPU architecture gets its own wheel that contains the native binary,
 
 Source and issues: https://github.com/yasuguin/gmn-cli
 
+Support (optional): https://buymeacoffee.com/yasuguin
+
 ## 日本語
 
 google-gemini/gemini-api-cli の非公式の fork です。Google とは関係ありません。
@@ -25,3 +27,5 @@ google-gemini/gemini-api-cli の非公式の fork です。Google とは関係�
 使い方は上の Usage のとおりです。OS と CPU ごとにネイティブのバイナリ入りの wheel があるので、Python のほかに Go のツールチェーンや Python の依存は要りません。
 
 ソースと Issues: https://github.com/yasuguin/gmn-cli
+
+支援（任意）: https://buymeacoffee.com/yasuguin
