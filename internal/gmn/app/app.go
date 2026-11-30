@@ -17,6 +17,7 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/clierrors"
 	"github.com/google-gemini/gemini-api-cli/internal/config"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn"
+	"github.com/google-gemini/gemini-api-cli/internal/gmn/configurecmd"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/feedback"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/notice"
 	"github.com/google-gemini/gemini-api-cli/internal/output"
@@ -41,6 +42,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	// NewRootCommand の後に足すので、--usage の差し込み（本家は組み立ての最後に全コマンドへ掛ける）を自分で掛ける。
+	// configure は本家のファイルを触らずに包み、Agent Platform の接続先も保存・消去・フォームで設定できるようにする。
+	configurecmd.Wrap(root)
+
 	fb := feedback.NewCommand(cli.Version)
 	root.AddCommand(fb)
 	usage.Intercept(fb)

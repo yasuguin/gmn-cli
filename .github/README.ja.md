@@ -150,7 +150,7 @@ project: my-project
 location: global
 ```
 
-設定ファイルを手で書かずに、同じフラグを `configure` に渡しても保存できます。空の値を渡すと、その設定を消します。
+設定ファイルを手で書かずに、同じフラグを `configure` に渡しても保存できます。空の値か `--clear backend,project,location` で消せます。端末でフラグを付けずに `gmn configure` を実行すると、フォームで設定できます。
 
 ```bash
 gmn configure --backend vertex --project my-project

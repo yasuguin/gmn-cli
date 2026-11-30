@@ -134,7 +134,7 @@ Exit codes: 0 ok, 1 runtime error, 2 usage error (including a command Agent Plat
 
 ## 7. Things not to do
 
-- Do not run `configure` or create an API key on the user's behalf.
+- Do not create an API key on the user's behalf, and do not run `configure` until the user explicitly agrees (section 1).
 - Do not pass a local file larger than about 14 MB to `analyze` or `transcribe`. Upload it to Cloud Storage and pass the `gs://` URI on Agent Platform, or use `files upload` on the Gemini API.
 
 ## 8. Report gmn problems
