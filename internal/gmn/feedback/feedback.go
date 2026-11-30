@@ -234,6 +234,14 @@ func newMasker(cmd *cobra.Command, project string) func(string) string {
 		}
 	}
 	label(project, "<project>")
+	// 使われた project だけでなく、上書きされて使われなかった設定（共有の環境変数・設定ファイル）も伏せる。
+	// 接続先の不具合の報告では、環境変数の値をそのまま本文に貼ることが多い。
+	flagProject, _ := flagutil.GetStringFlag(cmd, "project")
+	label(flagProject, "<project>")
+	for _, name := range []string{"GMN_PROJECT", "GOOGLE_CLOUD_PROJECT"} {
+		label(os.Getenv(name), "<project>")
+	}
+	label(config.GetConfigValue("project"), "<project>")
 	userProject, _ := flagutil.GetStringFlag(cmd, "user-project")
 	if userProject == "" {
 		userProject = config.GetString("user-project")
