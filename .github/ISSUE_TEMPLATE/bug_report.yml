@@ -1,0 +1,23 @@
+name: Bug report
+description: gmn does something wrong. Tip — `gmn feedback bug --title "..."` fills in your version and OS for you.
+title: "bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what happened, and what you expected. Please leave out API keys, project IDs, and private content.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: gmn --version
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and how you installed gmn
+      placeholder: macOS arm64, npm

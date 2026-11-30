@@ -34,30 +34,50 @@ const maxURLLength = 7000
 
 const contributingURL = "https://github.com/" + Repo + "/blob/main/.github/CONTRIBUTING.md"
 
-var kinds = []string{"bug", "feature", "pr"}
+// supportURL は起票後のお礼に添える支援の導線。
+const supportURL = "https://buymeacoffee.com/yasuguin"
+
+var kinds = []string{"bug", "feature", "question", "idea", "pr"}
+
+// target は種類ごとの起票先。bug・feature は Issues、question・idea は Discussions。
+// Issues を不具合と具体的な要望に保ち、質問やまだ形になっていない案は Discussions で受ける。
+type target struct {
+	discussion bool
+	category   string // Discussions の category の slug
+	prefix     string // Issues の題の接頭辞（.github/ISSUE_TEMPLATE と feedback-label.sh が同じ形を使う）
+}
+
+var targets = map[string]target{
+	"bug":      {prefix: "bug: "},
+	"feature":  {prefix: "feature: "},
+	"question": {discussion: true, category: "q-a"},
+	"idea":     {discussion: true, category: "ideas"},
+}
 
 // NewCommand は gmn feedback を返す。baseVersion は本家の版（環境の欄に載せる）。
 func NewCommand(baseVersion string) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:       "feedback <bug|feature|pr>",
-		Short:     "Report a gmn bug or idea to the fork's Issues, or show how to open a PR",
+		Use:       "feedback <bug|feature|question|idea|pr>",
+		Short:     "Report a bug, request a feature, ask a question, or share an idea with the gmn maintainers",
 		GroupID:   "manage",
 		ValidArgs: kinds,
 		// 必須の引数でも ExactArgs にしない。cobra の引数検査は --usage より先に走り、
 		// 引数なしの --usage が runtime error になるため、RunE で終了コード 2 にする。
 		Args: cobra.MaximumNArgs(1),
-		Long: `Report a gmn bug or feature request to https://github.com/` + Repo + `/issues,
-or show how to propose a change as a pull request.
+		Long: `Talk to the gmn maintainers at https://github.com/` + Repo + `.
 
-  bug, feature  Draft an issue. gmn adds its version, OS/arch, and backend, and masks
-                API keys, access tokens, the Google Cloud project, and your home path.
-                Prints the draft and a URL that opens it on GitHub.
-                --submit files it with your gh CLI (gh auth login) instead.
-  pr            Show the steps to fork, branch, and open a pull request.
+  bug, feature    Draft an issue (https://github.com/` + Repo + `/issues).
+  question, idea  Draft a discussion (https://github.com/` + Repo + `/discussions).
+  pr              Show the steps to fork, branch, and open a pull request.
+
+gmn adds its version, OS/arch, and backend to the draft, and masks API keys, access
+tokens, email addresses, the Google Cloud project, and your home path. It prints the
+draft and a URL that opens it on GitHub. --submit posts it with your gh CLI
+(gh auth login) instead.
 
 Report gmn problems here, not to google-gemini/gemini-api-cli.
 
-gmn never files an issue by itself. Without --submit, nothing leaves your machine.
+gmn never posts anything by itself. Without --submit, nothing leaves your machine.
 
 AI agents: when gmn itself misbehaves (crash, wrong or confusing output, a missing
 feature you needed), tell the user and offer to report it. Drafting is local and safe.
@@ -68,30 +88,31 @@ contents, and other private data out of the body; describe the command and what 
 wrong instead.`,
 		Example: `  gmn feedback bug --title "transcribe drops the last segment" --body "Ran: gmn transcribe a.mp3 ..."
   gmn feedback feature --title "add --seed to image" --body-file notes.md --submit
+  gmn feedback question --title "How do I stream to a file?"
   gmn feedback pr`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
-				return flagutil.WithCLIValidation(errors.New("choose a type: gmn feedback bug|feature|pr (see gmn feedback --help)"))
+				return flagutil.WithCLIValidation(errors.New("choose a type: gmn feedback bug|feature|question|idea|pr (see gmn feedback --help)"))
 			}
 			return run(cmd, args[0], baseVersion)
 		},
 	}
 	f := cmd.Flags()
-	f.String("title", "", "Issue title (required for bug and feature)")
-	f.String("body", "", "Issue body: what you ran, what happened, what you expected")
-	f.String("body-file", "", "Read the issue body from a file (- for stdin)")
-	f.Bool("submit", false, "File the issue with the gh CLI instead of only printing the draft")
+	f.String("title", "", "Title (required except for pr)")
+	f.String("body", "", "Body: what you ran, what happened, what you expected")
+	f.String("body-file", "", "Read the body from a file (- for stdin)")
+	f.Bool("submit", false, "Post it with the gh CLI instead of only printing the draft")
 	usage.MarkDynamic(cmd)
 	return cmd
 }
 
 func run(cmd *cobra.Command, kind, baseVersion string) error {
-	switch kind {
-	case "pr":
+	if kind == "pr" {
 		return printPRGuide(cmd)
-	case "bug", "feature":
-	default:
-		return flagutil.WithCLIValidation(fmt.Errorf("unknown feedback type %q: use bug, feature, or pr", kind))
+	}
+	to, ok := targets[kind]
+	if !ok {
+		return flagutil.WithCLIValidation(fmt.Errorf("unknown feedback type %q: use bug, feature, question, idea, or pr", kind))
 	}
 
 	title, _ := cmd.Flags().GetString("title")
@@ -108,21 +129,25 @@ func run(cmd *cobra.Command, kind, baseVersion string) error {
 	text, footer := mask(body), mask(environment(baseVersion, s))
 	draft := Draft{
 		Repo:  Repo,
-		Title: mask(kind + ": " + strings.TrimSpace(title)),
+		Title: mask(to.prefix + strings.TrimSpace(title)),
 		Body:  joinBody(text, footer),
 	}
-	draft.URL = newIssueURL(draft.Title, text, footer)
+	draft.URL = draftURL(to, draft.Title, text, footer)
 
 	submit, _ := cmd.Flags().GetBool("submit")
 	if dryRun, _ := flagutil.GetBoolFlag(cmd, "dry-run"); dryRun {
 		submit = false
 	}
 	if submit {
-		issueURL, err := submitWithGh(cmd, draft)
-		if err != nil {
-			return fmt.Errorf("%w\nOpen this URL to file the issue in a browser instead:\n%s", err, draft.URL)
+		post := submitIssue
+		if to.discussion {
+			post = func(cmd *cobra.Command, d Draft) (string, error) { return submitDiscussion(cmd, d, to.category) }
 		}
-		draft.Submitted, draft.IssueURL = true, issueURL
+		postedURL, err := post(cmd, draft)
+		if err != nil {
+			return fmt.Errorf("%w\nOpen this URL to post it in a browser instead:\n%s", err, draft.URL)
+		}
+		draft.Submitted, draft.IssueURL = true, postedURL
 	}
 	return printDraft(cmd, draft)
 }
@@ -234,10 +259,19 @@ func newMasker(cmd *cobra.Command, project string) func(string) string {
 	}
 }
 
-// newIssueURL は起票画面の URL。長すぎるときは利用者の文だけを文字単位で切り、環境の欄は残す。
-func newIssueURL(title, text, footer string) string {
+// draftURL は起票画面の URL。長すぎるときは利用者の文だけを文字単位で切り、環境の欄は残す。
+func draftURL(to target, title, text, footer string) string {
 	base := "https://github.com/" + Repo + "/issues/new?"
-	build := func(body string) string { return base + url.Values{"title": {title}, "body": {body}}.Encode() }
+	if to.discussion {
+		base = "https://github.com/" + Repo + "/discussions/new?"
+	}
+	build := func(body string) string {
+		q := url.Values{"title": {title}, "body": {body}}
+		if to.discussion {
+			q.Set("category", to.category)
+		}
+		return base + q.Encode()
+	}
 	if full := build(joinBody(text, footer)); len(full) <= maxURLLength {
 		return full
 	}
@@ -251,24 +285,57 @@ func newIssueURL(title, text, footer string) string {
 	return build(joinBody(strings.TrimSpace(note), footer))
 }
 
-func submitWithGh(cmd *cobra.Command, d Draft) (string, error) {
+// runGh は gh を呼び、stdout を空白で区切った語を返す。
+func runGh(cmd *cobra.Command, what string, stdin string, args ...string) ([]string, error) {
 	gh, err := exec.LookPath("gh")
 	if err != nil {
-		return "", errors.New("--submit needs the GitHub CLI (gh) on PATH, signed in with gh auth login")
+		return nil, errors.New("--submit needs the GitHub CLI (gh) on PATH, signed in with gh auth login")
 	}
-	c := exec.CommandContext(cmd.Context(), gh, "issue", "create", "--repo", d.Repo, "--title", d.Title, "--body-file", "-")
-	c.Stdin = strings.NewReader(d.Body)
+	c := exec.CommandContext(cmd.Context(), gh, args...)
+	c.Stdin = strings.NewReader(stdin)
 	var stdout bytes.Buffer
 	c.Stdout = &stdout
 	c.Stderr = cmd.ErrOrStderr()
 	if err := c.Run(); err != nil {
-		return "", fmt.Errorf("gh issue create failed: %w", err)
+		return nil, fmt.Errorf("%s failed: %w", what, err)
 	}
-	lines := strings.Fields(strings.TrimSpace(stdout.String()))
-	if len(lines) == 0 {
-		return "", errors.New("gh issue create printed no issue URL")
+	words := strings.Fields(stdout.String())
+	if len(words) == 0 {
+		return nil, fmt.Errorf("%s printed nothing", what)
 	}
-	return lines[len(lines)-1], nil
+	return words, nil
+}
+
+func submitIssue(cmd *cobra.Command, d Draft) (string, error) {
+	out, err := runGh(cmd, "gh issue create", d.Body, "issue", "create", "--repo", d.Repo, "--title", d.Title, "--body-file", "-")
+	if err != nil {
+		return "", err
+	}
+	return out[len(out)-1], nil
+}
+
+// submitDiscussion は Discussion を作る。gh に discussion のコマンドは無いので GraphQL で、
+// repo と category の ID を引いてから createDiscussion を呼ぶ。
+func submitDiscussion(cmd *cobra.Command, d Draft, category string) (string, error) {
+	owner, name, _ := strings.Cut(d.Repo, "/")
+	ids, err := runGh(cmd, "gh api graphql (look up the discussion category)", "", "api", "graphql",
+		"-f", "query=query($owner:String!,$name:String!,$slug:String!){repository(owner:$owner,name:$name){id discussionCategory(slug:$slug){id}}}",
+		"-f", "owner="+owner, "-f", "name="+name, "-f", "slug="+category,
+		"--jq", `.data.repository.id + " " + .data.repository.discussionCategory.id`)
+	if err != nil {
+		return "", err
+	}
+	if len(ids) != 2 {
+		return "", fmt.Errorf("discussion category %q was not found on %s", category, d.Repo)
+	}
+	out, err := runGh(cmd, "gh api graphql (createDiscussion)", "", "api", "graphql",
+		"-f", "query=mutation($repo:ID!,$cat:ID!,$title:String!,$body:String!){createDiscussion(input:{repositoryId:$repo,categoryId:$cat,title:$title,body:$body}){discussion{url}}}",
+		"-f", "repo="+ids[0], "-f", "cat="+ids[1], "-f", "title="+d.Title, "-f", "body="+d.Body,
+		"--jq", ".data.createDiscussion.discussion.url")
+	if err != nil {
+		return "", err
+	}
+	return out[len(out)-1], nil
 }
 
 func printDraft(cmd *cobra.Command, d Draft) error {
@@ -282,12 +349,14 @@ func printDraft(cmd *cobra.Command, d Draft) error {
 	}
 	w := cmd.OutOrStdout()
 	if d.Submitted {
-		fmt.Fprintf(w, "Filed: %s\n", d.IssueURL)
+		// お礼と進捗の追い方。支援の導線は、利用者が自分から関わってくれた直後のここでだけ添える。
+		fmt.Fprintf(w, "Thanks for taking the time! Replies and progress will appear at %s\n", d.IssueURL)
+		fmt.Fprintf(w, "If gmn helps you, you can support it at %s\n", supportURL)
 		return nil
 	}
 	fmt.Fprintf(w, "Title: %s\n\n%s\n", d.Title, d.Body)
-	fmt.Fprintf(w, "Open to file it on GitHub:\n%s\n\n", d.URL)
-	fmt.Fprintln(w, "Or file it with gh: rerun with --submit")
+	fmt.Fprintf(w, "Open to post it on GitHub:\n%s\n\n", d.URL)
+	fmt.Fprintln(w, "Or post it with gh: rerun with --submit")
 	return nil
 }
 

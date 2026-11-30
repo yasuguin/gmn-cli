@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/yasuguin/gmn-cli/discussions
+    about: Ask how to do something or share an idea (also from the terminal with `gmn feedback question|idea`).
+  - name: Problems with the official gemini-api CLI
+    url: https://github.com/google-gemini/gemini-api-cli
+    about: gmn is an unofficial fork. Report problems with the official CLI there, not here.

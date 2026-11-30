@@ -1,0 +1,34 @@
+name: feedback label
+
+# gmn feedback で起票された issue に from-cli と種類（bug・enhancement）のラベルを付ける。
+# 外部の人の起票ではラベルを付けられない（gh の --label も URL の labels も効かない）ので、ここで付ける。
+# 判定は scripts/gmn/feedback-label.sh。中身はラベルの付与だけで、数秒で終わる。
+# 題と本文は env で渡し、run の中に式で埋め込まない（題・本文に書かれたシェルを実行しないため）。
+on:
+    issues:
+        types: [opened]
+
+permissions:
+    contents: read
+    issues: write
+
+jobs:
+    label:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Add feedback labels
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  ISSUE: ${{ github.event.issue.number }}
+                  TITLE: ${{ github.event.issue.title }}
+                  BODY: ${{ github.event.issue.body }}
+              run: |
+                  labels=$(bash scripts/gmn/feedback-label.sh "$TITLE" "${BODY:-}" | paste -sd, -)
+                  if [ -z "$labels" ]; then
+                      echo "ラベルなし"
+                      exit 0
+                  fi
+                  gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label "$labels"
+                  echo "ラベル: $labels"
