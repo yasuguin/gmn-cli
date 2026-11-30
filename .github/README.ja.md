@@ -16,6 +16,10 @@ gmn transcribe -i meeting.mp3 --format srt --out meeting.srt
 
 `gmn` は [google-gemini/gemini-api-cli](https://github.com/google-gemini/gemini-api-cli) の非公式の fork で、Google とは関係ありません。upstream の `gemini-api` コマンドと競合せず併用できます。gmn を使うにはこの README だけで足ります。共通のコマンドの例は [upstream の README](https://github.com/google-gemini/gemini-api-cli#readme) にもっとあります。
 
+gmn は個人が趣味で開発・無償公開しているツールです。気に入っていただけたら、開発継続の励みになりますのでコーヒー一杯分のご支援をいただけると嬉しいです。
+
+<a href="https://www.buymeacoffee.com/yasuguin" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
 ## 違い
 
 - Gemini API（デフォルト）: upstream と同じ動作です。
