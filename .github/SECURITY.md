@@ -8,3 +8,13 @@ gmn-cli（google-gemini/gemini-api-cli の非公式の fork）の脆弱性は、
 - API key などの認証情報は、報告に含めないでください。
 
 保守者は 1 人なので、返事は数日かかることがあります。直したら修正版を出し、GitHub Security Advisory で公開します。
+
+## 配布物の確かめ方
+
+GitHub Release の tar.gz・zip・`checksums.txt` には、リリースの workflow で作ったことを示す来歴証明（build provenance attestation）を付けています（0.3.0 から）。
+
+```bash
+gh attestation verify gmn-cli_Darwin_arm64.tar.gz --repo yasuguin/gmn-cli
+```
+
+npm のパッケージは npm の provenance で、PyPI の wheel は trusted publishing の attestation で、公開した workflow を確かめられます。公開した版の中身は差し替えません（immutable releases）。不具合は新しい版で直します。
