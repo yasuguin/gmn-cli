@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
 
 	"github.com/google-gemini/gemini-api-cli/internal/cli"
 	"github.com/google-gemini/gemini-api-cli/internal/clierrors"
@@ -57,9 +60,25 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	ctx, stop := cli.InterruptContext(context.Background())
 	defer stop()
 
+	// お知らせは端末で人が使うときだけ。更新の問い合わせ（1 日 1 回）はコマンドと並行して走らせる。
+	var updates *notice.UpdateCheck
+	statePath := notice.StatePath(config.GetConfigPath())
+	allowed := notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version)
+	if allowed {
+		updates = notice.StartUpdateCheck(statePath, gmn.Version, time.Now(), notice.GitHubAPI)
+	}
+
 	err = cli.ExecuteRoot(ctx, root, args)
-	if err == nil && notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version) && humanRun(root, args) {
-		notice.WhatsNew(errW, notice.StatePath(config.GetConfigPath()), gmn.Version)
+	if err == nil && allowed && humanRun(root, args) {
+		// 同じ実行で 2 つは出さない。版が上がった直後は What's new を優先する。
+		if !notice.WhatsNew(errW, statePath, gmn.Version) {
+			updates.Wait(notice.DefaultWait)
+			exe, _ := os.Executable()
+			if resolved, rerr := filepath.EvalSymlinks(exe); rerr == nil {
+				exe = resolved
+			}
+			updates.Notify(errW, exe, runtime.GOOS, time.Now())
+		}
 	}
 	if err != nil {
 		var rendered interface{ Rendered() bool }

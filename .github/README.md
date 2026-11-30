@@ -226,7 +226,12 @@ The fork takes in upstream releases only, not unreleased changes on upstream `ma
 
 ## Notices
 
-When you run gmn yourself in a terminal, the first run after an upgrade prints one line on stderr with a link to what changed. Nothing is shown to AI agents, in CI, in pipes, or with `-o json`/`--jq`, and stdout is never touched. gmn remembers the last version it showed in `~/.config/gmn/state.json`. Set `GMN_NO_UPDATE_NOTIFIER=1` to turn this off.
+When you run gmn yourself in a terminal, gmn tells you about new versions on stderr:
+
+- The first run after an upgrade prints one line with a link to what changed.
+- At most once a day, gmn asks GitHub (`api.github.com/repos/yasuguin/gmn-cli/releases/latest`) for the latest version while your command runs. The request carries only the gmn version in its User-Agent. If a newer version exists, gmn prints the upgrade command for how you installed it, at most once a day.
+
+Nothing is shown and nothing is sent when gmn runs under an AI agent, in CI, or without a terminal on stderr. Nothing is shown with `-o json`/`--jq`, and stdout is never touched. gmn keeps what it needs in `~/.config/gmn/state.json`. Set `GMN_NO_UPDATE_NOTIFIER=1` to turn both off.
 
 ## Support
 
