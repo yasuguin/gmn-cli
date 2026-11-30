@@ -1,4 +1,4 @@
-// Package banner は Gmn CLI の文字組み「> Gmn CLI」を、端末の半角ブロック文字で描く。
+// Package banner は Gmn CLI のロゴ「> GMN CLI」を、端末の半角ブロック文字で描く。
 //
 // README の冒頭の絵(.github/assets/gmn-wordmark.svg)と同じ 5x7 のドット文字で、I は上下の横棒を残して柱を 2 本にし、
 // 双子座の記号(Gemini の名前の元)を兼ねる。7 段のドットを上下 2 段ずつ ▀ ▄ █ にまとめて 4 行にする。
@@ -11,15 +11,16 @@ import "strings"
 var glyphs = map[rune][7]string{
 	'>': {"X...", ".X..", "..X.", "...X", "..X.", ".X..", "X..."},
 	'G': {".XXX.", "X...X", "X....", "X.XXX", "X...X", "X...X", ".XXX."},
-	'm': {".....", ".....", "XX.X.", "X.X.X", "X.X.X", "X.X.X", "X.X.X"}, // 小文字は下の 5 段(x ハイト)
-	'n': {".....", ".....", "X.XX.", "XX..X", "X...X", "X...X", "X...X"},
+	'M': {"X...X", "XX.XX", "X.X.X", "X.X.X", "X...X", "X...X", "X...X"},
+	'N': {"X...X", "XX..X", "X.X.X", "X..XX", "X...X", "X...X", "X...X"},
 	'C': {".XXX.", "X...X", "X....", "X....", "X....", "X...X", ".XXX."},
 	'L': {"X....", "X....", "X....", "X....", "X....", "X....", "XXXXX"},
 	'I': {"XXXXX", ".X.X.", ".X.X.", ".X.X.", ".X.X.", ".X.X.", "XXXXX"},
 	' ': {"..", "..", "..", "..", "..", "..", ".."},
 }
 
-const word = "> Gmn CLI"
+// 名前の表記は Gmn CLI だが、ロゴは README の絵と同じく大文字で組む
+const word = "> GMN CLI"
 
 // Text は文字組みを 4 行の文字列で返す(末尾に改行を付ける)。
 func Text() string {
