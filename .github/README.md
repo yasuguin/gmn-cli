@@ -221,6 +221,10 @@ The fork takes in upstream releases only, not unreleased changes on upstream `ma
 - Security: [SECURITY.md](SECURITY.md)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## Support
+
+If gmn saves you time, you can support its maintenance at [Buy Me a Coffee](https://buymeacoffee.com/yasuguin). It is optional, and gmn works the same either way.
+
 ## License
 
 Apache-2.0, the same as upstream. See [LICENSE](../LICENSE). Files changed by this fork are marked with a `gmn:` comment.

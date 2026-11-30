@@ -11,6 +11,7 @@
   "bugs": {
     "url": "https://github.com/yasuguin/gmn-cli/issues"
   },
+  "funding": "https://buymeacoffee.com/yasuguin",
   "bin": {
     "gmn": "bin/gmn.js",
     "gmn-cli": "bin/gmn-cli.js"

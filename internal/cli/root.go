@@ -36,6 +36,7 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/config"
 	"github.com/google-gemini/gemini-api-cli/internal/explorer"
 	"github.com/google-gemini/gemini-api-cli/internal/flagutil"
+	"github.com/google-gemini/gemini-api-cli/internal/gmn"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/backend"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/capability"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/guidance"
@@ -689,6 +690,9 @@ func compactRootHelpFooter(cmd *cobra.Command) string {
 	}
 	lines = append(lines, "Globals (auth, network, output): "+rootName+" --help-global")
 	lines = append(lines, "Setup: export GEMINI_API_KEY=...   or   "+rootName+" configure")
+	if line := gmn.SupportLine(); line != "" { // gmn: 寄付の導線は root の help にだけ出す
+		lines = append(lines, line)
+	}
 	return guidance.Docs(cmd, strings.Join(lines, string(rune(10)))) // gmn: Agent Platform では API key の案内を ADC の案内に替える
 }
 
