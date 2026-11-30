@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gmn-cli の利用状況（npm・PyPI・Homebrew の DL 数、GitHub の閲覧・clone・参照元、Sponsors）を集めて表示する。
+# gmn-cli の利用状況（npm・PyPI・Homebrew の DL 数、GitHub の閲覧・clone・参照元、Sponsors、Snyk の package health）を集めて表示する。
 # 読み方（bot と人の見分け方）は .agents/skills/gmn-usage-stats/SKILL.md に書く。
 # traffic API は repo への push 権限が要るので、保守者の gh でしか全部は取れない。
 set -euo pipefail
@@ -12,7 +12,7 @@ pypi_pkg=gmn-cli
 since=${1:-$(date -u -v-30d +%F 2>/dev/null || date -u -d '30 days ago' +%F)}
 until=$(date -u +%F)
 
-for cmd in gh curl jq; do
+for cmd in gh curl jq perl; do
 	command -v "$cmd" >/dev/null || {
 		echo "$cmd が無い。直し方: mise use -g $cmd などで入れる" >&2
 		exit 1
@@ -66,3 +66,23 @@ section "star・fork・GitHub Sponsors"
 gh api "repos/$owner/$repo" --jq '"star \(.stargazers_count) fork \(.forks_count)"'
 gh api graphql -f query="{user(login:\"$owner\"){hasSponsorsListing sponsorshipsAsMaintainer(first:1){totalCount}}}" \
 	--jq '.data.user | "Sponsors の掲載 \(.hasSponsorsListing) 支援者 \(.sponsorshipsAsMaintainer.totalCount)"'
+
+# Snyk は package health の API を出していないので、ページの文字から「項目名・値」の並びを抜く。
+# health score があるのは PyPI のページだけ（npm のページは license と脆弱性だけ）。
+section "Snyk の package health（PyPI）"
+snyk_url="https://security.snyk.io/package/pip/$pypi_pkg"
+snyk_items=$(curl -fsSL -A 'Mozilla/5.0' "$snyk_url" |
+	perl -0777 -ne '
+		s/<(script|style)\b.*?<\/\1>//gs; s/<[^>]+>/\n/g; s/&amp;/&/g;
+		@l = grep { length } map { s/^\s+|\s+$//gr } split /\n/;
+		for my $i (0 .. $#l - 1) {
+			print "$l[$i] $l[$i+1]\n" if $l[$i] =~ /^(Package Health Score|Commit Frequency|Last Commit|Maintainers|GitHub Stars|Forks|Contributors|Readme|Contributing\.md|Code of Conduct|Funding|LICENSE)$/;
+		}')
+if [[ -z $snyk_items ]]; then
+	echo "項目を読めなかった。ページの形が変わった可能性がある。直し方: $snyk_url を開いて項目名を見直す" >&2
+else
+	echo "$snyk_items" | awk '!seen[$0]++'
+fi
+echo "-- repo にある community ファイル（Snyk の No と食い違えば Snyk の取り込み待ち）"
+gh api "repos/$owner/$repo/contents/.github" --jq '[.[].name | select(test("^(CONTRIBUTING|CODE_OF_CONDUCT|FUNDING|SECURITY)"))] | join(" ")'
+gh api "repos/$owner/$repo" --jq '"license \(.license.spdx_id // "なし")"'
