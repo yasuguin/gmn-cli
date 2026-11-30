@@ -360,7 +360,7 @@ func printDraft(cmd *cobra.Command, d Draft) error {
 	if d.Submitted {
 		// お礼と進捗の追い方。支援の導線は、利用者が自分から関わってくれた直後のここでだけ添える。
 		fmt.Fprintf(w, "Thanks for taking the time! Replies and progress will appear at %s\n", d.IssueURL)
-		fmt.Fprintf(w, "If gmn helps you, you can support it at %s\n", supportURL)
+		fmt.Fprintf(w, "If gmn helps you, you can support it at %s (optional)\n", supportURL)
 		return nil
 	}
 	fmt.Fprintf(w, "Title: %s\n\n%s\n", d.Title, d.Body)

@@ -25,3 +25,16 @@ func TestGmnRootのhelpにだけ寄付の1行が出る(t *testing.T) {
 		}
 	}
 }
+
+// root の --help だけを見た人が、Google の公式の窓口や必要な支払いと誤解しないようにする。
+func TestGmnRootのhelpは非公式のforkであることと寄付が任意であることを示す(t *testing.T) {
+	root := runGmn(t, t.TempDir(), nil, "--no-keyring", "--help")
+	if root.err != nil {
+		t.Fatalf("--help failed: %v\n%s", root.err, root.stderr)
+	}
+	for _, want := range []string{"not affiliated with Google", "(optional)"} {
+		if !strings.Contains(root.stdout, want) {
+			t.Errorf("root の --help に %q が無い:\n%s", want, root.stdout)
+		}
+	}
+}
