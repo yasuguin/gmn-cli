@@ -417,3 +417,63 @@ func TestGmnBackend共有のGOOGLE_GENAI_USE_ENTERPRISEで切り替わる(t *tes
 		t.Errorf("GMN_BACKEND が GOOGLE_GENAI_USE_ENTERPRISE に勝つはず: %s", got)
 	}
 }
+
+// configure に --backend・--project・--location を渡すと設定ファイルに保存し、次の呼び出しはフラグなしで使う。
+// npx で毎回フラグを付けずに済ませるための入口。別名は vertex にそろえて保存する。
+func TestGmnConfigureでbackendとprojectとlocationを保存すると次の呼び出しで使われる(t *testing.T) {
+	home := t.TempDir()
+	result := runGmn(t, home, nil, "--no-interactive", "--no-keyring",
+		"configure", "--backend", "agent-platform", "--project", "cfg-proj", "--location", "europe-west4")
+	if result.err != nil {
+		t.Fatalf("configure failed: %v\n%s", result.err, result.stderr)
+	}
+	body, err := os.ReadFile(filepath.Join(home, ".config", "gmn", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"backend: vertex", "project: cfg-proj", "location: europe-west4"} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("config.yaml に %q が無い:\n%s", want, body)
+		}
+	}
+	got := dryRunURL(t, home, nil)
+	want := "https://europe-west4-aiplatform.googleapis.com/v1beta1/projects/cfg-proj/locations/europe-west4/interactions"
+	if got != want {
+		t.Errorf("url = %s, want %s", got, want)
+	}
+}
+
+// 空の値を渡すと、その項目を設定ファイルから消す。ほかの項目は残す。
+func TestGmnConfigureで空のprojectを渡すとprojectだけ消える(t *testing.T) {
+	home := t.TempDir()
+	writeGmnConfig(t, home, "backend: vertex\nproject: old-proj\nlocation: us\n")
+	result := runGmn(t, home, nil, "--no-interactive", "--no-keyring", "configure", "--project", "")
+	if result.err != nil {
+		t.Fatalf("configure failed: %v\n%s", result.err, result.stderr)
+	}
+	body, err := os.ReadFile(filepath.Join(home, ".config", "gmn", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "old-proj") || !strings.Contains(string(body), "backend: vertex") || !strings.Contains(string(body), "location: us") {
+		t.Errorf("config.yaml:\n%s", body)
+	}
+}
+
+// Agent Platform のとき、configure は Apply が内部で決めた api-version（location）・user-project（project）を保存しない。
+// 保存すると、Gemini API に戻したときに URL が generativelanguage.googleapis.com/{location}/ に壊れる。
+func TestGmnConfigureはAgentPlatformの内部の値を保存しない(t *testing.T) {
+	home := t.TempDir()
+	result := runGmn(t, home, map[string]string{"GMN_BACKEND": "vertex", "GMN_PROJECT": "env-proj", "GMN_LOCATION": "us"},
+		"--no-interactive", "--no-keyring", "configure", "--default-output-format", "json")
+	if result.err != nil {
+		t.Fatalf("configure failed: %v\n%s", result.err, result.stderr)
+	}
+	body, err := os.ReadFile(filepath.Join(home, ".config", "gmn", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "api_version") || strings.Contains(string(body), "user_project") {
+		t.Errorf("config.yaml に内部の値が保存された:\n%s", body)
+	}
+}

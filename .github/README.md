@@ -150,6 +150,12 @@ project: my-project
 location: global
 ```
 
+To write the config file without editing it, pass the same flags to `configure`. An empty value removes that setting:
+
+```bash
+gmn configure --backend vertex --project my-project
+```
+
 Authentication with `--backend vertex`:
 
 1. `--access-token`, if given
