@@ -1,8 +1,8 @@
-# gmn-cli
+# Gmn CLI
 
-Unofficial fork of google-gemini/gemini-api-cli for agents, scripts, and CI. Not affiliated with Google.
+Gmn CLI (the `gmn` command) is an unofficial fork of google-gemini/gemini-api-cli for agents, scripts, and CI. Not affiliated with Google.
 
-The `gmn` command is the fork's CLI. It is installed side by side with the official `gemini-api` command and does not replace it.
+It is installed side by side with the official `gemini-api` command and does not replace it.
 
 ## Usage
 
