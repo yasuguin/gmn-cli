@@ -28,6 +28,8 @@ const (
 	// AgentPlatformAlias は Vertex の別名。Google が Vertex AI を Gemini Enterprise Agent Platform に
 	// 改名したため、新しい名前でも受け付ける。解決後は Vertex に揃え、whoami などの表示は変えない。
 	AgentPlatformAlias = "agent-platform"
+	// EnterpriseAlias も Vertex の別名。Google Gen AI SDK が改名後の接続先を BackendEnterprise と呼ぶのに合わせる。
+	EnterpriseAlias = "enterprise"
 
 	// DefaultLocation は location を指定しなかったときの値。
 	DefaultLocation = "global"
@@ -89,7 +91,7 @@ func RegisterFlags(root *cobra.Command) {
 		return
 	}
 	pf := root.PersistentFlags()
-	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform; agent-platform also works). env: GMN_BACKEND (or GOOGLE_GENAI_USE_ENTERPRISE=true / GOOGLE_GENAI_USE_VERTEXAI=true), config: backend")
+	pf.String("backend", "", "Backend to call: gemini (Gemini API, default) or vertex (Agent Platform; agent-platform and enterprise also work). env: GMN_BACKEND (or GOOGLE_GENAI_USE_ENTERPRISE=true / GOOGLE_GENAI_USE_VERTEXAI=true), config: backend")
 	pf.String("project", "", "Google Cloud project for --backend vertex (env: GMN_PROJECT or GOOGLE_CLOUD_PROJECT, config: project)")
 	pf.String("location", "", "Agent Platform location for --backend vertex (env: GMN_LOCATION or GOOGLE_CLOUD_LOCATION, config: location; default: global)")
 	for _, name := range []string{"backend", "project", "location"} {
@@ -119,7 +121,7 @@ func Resolve(cmd *cobra.Command) (Settings, error) {
 		if s.BackendEnv != "" {
 			from = s.BackendEnv
 		}
-		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q (or %q)", s.Backend, from, Gemini, Vertex, AgentPlatformAlias))
+		return s, flagutil.WithCLIValidation(fmt.Errorf("invalid backend %q (from %s): use %q or %q (or its aliases %q, %q)", s.Backend, from, Gemini, Vertex, AgentPlatformAlias, EnterpriseAlias))
 	}
 
 	s.Project, s.ProjectSource = pick(cmd, "project", []string{EnvProject, "GOOGLE_CLOUD_PROJECT"}, "")
@@ -146,10 +148,10 @@ func pick(cmd *cobra.Command, flag string, envs []string, def string) (string, s
 	return "", "unset"
 }
 
-// normalize は backend の値を小文字にそろえ、別名 agent-platform を vertex に読み替える。
+// normalize は backend の値を小文字にそろえ、別名 agent-platform・enterprise を vertex に読み替える。
 func normalize(v string) string {
 	v = strings.ToLower(strings.TrimSpace(v))
-	if v == AgentPlatformAlias {
+	if v == AgentPlatformAlias || v == EnterpriseAlias {
 		return Vertex
 	}
 	return v

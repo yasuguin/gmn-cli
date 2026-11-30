@@ -24,8 +24,8 @@ It prints the resolved `backend`, `project`, and `location`, and where each valu
 
 Backend resolution order (first match wins):
 
-1. `--backend vertex|gemini` (`agent-platform` is an alias of `vertex`; `whoami` still shows `vertex`)
-2. `GMN_BACKEND=vertex|agent-platform|gemini`, then the shared `GOOGLE_GENAI_USE_ENTERPRISE=true|false`, then the shared `GOOGLE_GENAI_USE_VERTEXAI=true|false` (both also read by the Google Gen AI SDK; prefer `GMN_BACKEND` to set gmn only)
+1. `--backend vertex|gemini` (`agent-platform` and `enterprise` are aliases of `vertex`; `whoami` still shows `vertex`)
+2. `GMN_BACKEND=vertex|agent-platform|enterprise|gemini`, then the shared `GOOGLE_GENAI_USE_ENTERPRISE=true|false`, then the shared `GOOGLE_GENAI_USE_VERTEXAI=true|false` (both also read by the Google Gen AI SDK; prefer `GMN_BACKEND` to set gmn only)
 3. `backend:` in `~/.config/gmn/config.yaml`
 4. default `gemini`
 
