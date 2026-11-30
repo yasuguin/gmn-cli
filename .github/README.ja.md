@@ -57,6 +57,12 @@ mise use -g npm:@yasuguin/gmn-cli
 npx @yasuguin/gmn-cli --help
 ```
 
+入れずに Agent Platform を呼ぶ（バックエンドとプロジェクトはフラグで渡す）。`-y` は npx のインストールの確認を飛ばし、`@latest` は呼ぶたびに最新の版を使わせます:
+
+```bash
+npx -y @yasuguin/gmn-cli@latest generate "Write a haiku about APIs" --backend vertex --project my-project
+```
+
 ```bash
 pnpm dlx @yasuguin/gmn-cli --help
 ```
