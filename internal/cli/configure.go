@@ -30,6 +30,9 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/output"
 	"github.com/google-gemini/gemini-api-cli/internal/usage"
 	"github.com/spf13/cobra"
+
+	// gmn: 本家の import 行の並びを変えないよう別の塊に置く。
+	"github.com/google-gemini/gemini-api-cli/internal/gmn/backend"
 )
 
 // initConfigureCmd initializes the configure command.
@@ -50,6 +53,7 @@ Priority: CLI flags > environment variables > OS keychain > config file`,
 	}
 	cmd.Annotations = map[string]string{"speakeasy_settings_command": "true"}
 	cmd.Example = "  gemini-api configure\n  gemini-api configure --api-key \"$GEMINI_API_KEY\""
+	cmd.Example += backend.ConfigureExample() // gmn: Agent Platform の接続先を保存する例
 	cmd.Annotations["speakeasy_help_settings"] = "api-key,access-token,api-version,api-revision,user-project"
 	cmd.Annotations["speakeasy_help_see_also"] = "whoami,auth logout"
 	cmd.Flags().String("default-output-format", "", "Store the default output format without opening the form. Options: "+strings.Join(output.Formats, ", ")+". Pass an empty value to clear it.")
@@ -78,6 +82,9 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 	var cleared []string
 	formMode := interactive.Resolve(cmd).SetupFormMode(flagutil.AnyFlagChanged(cmd, "api-key", "access-token", "api-version", "api-revision", "user-project", "default-output-format", "clear"))
 	if cmd.Flags().Changed("default-output-format") || cmd.Flags().Changed("clear") {
+		formMode = interactive.FormOff
+	}
+	if backend.ConfigureFlagsChanged(cmd) { // gmn: --backend・--project・--location はフォームを開かずに保存する
 		formMode = interactive.FormOff
 	}
 	if formMode == interactive.FormOff {
@@ -153,6 +160,9 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 				}
 				cleared = append(cleared, key)
 			}
+			changed = true
+		}
+		if backend.StoreConfigure(cmd, cfg) { // gmn: --backend・--project・--location を設定ファイルへ保存する
 			changed = true
 		}
 

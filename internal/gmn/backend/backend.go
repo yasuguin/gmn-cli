@@ -192,6 +192,11 @@ func Apply(cmd *cobra.Command) error {
 	if !s.IsVertex() {
 		return nil
 	}
+	// configure は変更済みのフラグを設定ファイルへ保存する。ここで api-version・user-project を
+	// 書き換えると、利用者が渡していない値（location・project）まで保存され、Gemini API に戻したときに URL が壊れる。
+	if isSettingsCommand(cmd) {
+		return nil
+	}
 	// project の要求は最初のリクエストまで遅らせる。whoami・configure・version・--schema のように
 	// リクエストを送らないコマンドは project が無くても動かす（WrapHTTPClient が送る直前に止める）。
 	projectMissing.Store(s.Project == "")

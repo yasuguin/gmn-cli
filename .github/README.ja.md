@@ -150,6 +150,12 @@ project: my-project
 location: global
 ```
 
+設定ファイルを手で書かずに、同じフラグを `configure` に渡しても保存できます。空の値を渡すと、その設定を消します。
+
+```bash
+gmn configure --backend vertex --project my-project
+```
+
 `--backend vertex` 指定時の認証順序は以下のとおりです。
 
 1. `--access-token`（指定されている場合）

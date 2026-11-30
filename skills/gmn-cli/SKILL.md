@@ -40,6 +40,12 @@ Backend resolution order (first match wins):
 
 Project and location use the same order: flag, env (`GMN_PROJECT` then `GOOGLE_CLOUD_PROJECT`, `GMN_LOCATION` then `GOOGLE_CLOUD_LOCATION`), config (`project:`, `location:`). Location defaults to `global`.
 
+To save the backend, project, and location to the config file so later calls need no flags, pass them to `configure` (an empty value removes that setting). Ask the user before you do this, because it changes every later call:
+
+```bash
+gmn configure --backend vertex --project my-project
+```
+
 To use Agent Platform for one call:
 
 ```bash
