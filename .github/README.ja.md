@@ -273,7 +273,7 @@ API キーは Agent Platform には送信されません。
 - 更新後の最初の実行で、変更点へのリンクを 1 行出します。
 - 1 日 1 回まで、コマンドの実行と並行して GitHub（`api.github.com/repos/yasuguin/gmn-cli/releases/latest`）に最新版を問い合わせます。送るのは User-Agent の gmn の版だけです。新しい版があれば、入れた方法に合う更新コマンドを 1 日 1 回まで出します。
 
-AI エージェントの中・CI・stderr が端末でないとき、また `--dry-run`・`--agent-mode`・`-o json`/`--jq`・`gmn feedback`・`gmn configure` では、何も出さず、何も送りません。stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
+AI エージェントの中・CI・stderr が端末でないとき、また `--dry-run`・`--agent-mode`・`-o json`/`--jq`・`--help`・`--version`・`gmn whoami`・`gmn feedback`・`gmn configure` では、何も出さず、何も送りません。stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
 
 agent skill は、gmn を更新しても入れた時点の写しのまま残ります。1 日 1 回まで、gmn はよく使われる skill の置き場所（`~/.agents/skills`・`~/.claude/skills`・`~/.codex/skills`・`$CLAUDE_CONFIG_DIR/skills`・`$CODEX_HOME/skills`、と今いるディレクトリの同じ場所）にある `gmn-cli/SKILL.md` を見て、この gmn より古ければ、更新のコマンド（`npx skills update gmn-cli -g` など）を stderr に 1 行出します。上のお知らせと違い、skill を読むのはエージェントなので、AI エージェントの中でも出します。読むのは手元のファイルだけで、何も送りません。CI と `GMN_NO_UPDATE_NOTIFIER=1` のときは出しません。
 

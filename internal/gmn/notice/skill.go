@@ -103,6 +103,10 @@ func SkillHint(w io.Writer, statePath string, now time.Time, getenv func(string)
 			dir = "~" + dir[len(home):]
 		}
 		update(statePath, func(s *State) { s.SkillNotifiedAt = now })
+		// 今いるディレクトリの名前は外から決められる。改行や制御文字で偽の案内を書き足させないよう、引用して出す。
+		if strings.IndexFunc(dir, func(r rune) bool { return r < 0x20 || r == 0x7f }) >= 0 {
+			dir = strconv.Quote(dir)
+		}
 		fmt.Fprintf(w, "Hint: the gmn-cli agent skill in %s is older than this gmn. Update it with: npx skills update gmn-cli %s   (AI agents: ask the user before running it)\n", dir, scope)
 		return
 	}

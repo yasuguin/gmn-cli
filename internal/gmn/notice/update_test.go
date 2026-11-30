@@ -26,6 +26,9 @@ func TestNewerは版を正しく比べる(t *testing.T) {
 		{"0.2.0-rc.2", "0.2.0", false},
 		{"", "0.2.0", false},
 		{"garbage", "0.2.0", false},
+		// 端末に出す値なので、制御文字や空白を含む版は版として扱わない（端末の表示を書き換えさせない）
+		{"9.9.9-\x1b[2Jfake", "0.2.0", false},
+		{"9.9.9-rc 1", "0.2.0", false},
 	}
 	for _, c := range cases {
 		if got := newer(c.latest, c.current); got != c.want {
