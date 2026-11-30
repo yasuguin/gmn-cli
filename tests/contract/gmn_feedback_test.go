@@ -287,3 +287,26 @@ func TestGmnRootのhelpにfeedbackの案内が出る(t *testing.T) {
 		t.Errorf("root の help に gmn feedback が無い:\n%s", result.stdout)
 	}
 }
+
+// 伏せる値の一方がもう一方の一部のとき、短い方を先に置き換えると長い方の残りが本文に残る。長い方から伏せる。
+func TestGmnFeedbackは一部が重なる秘密を長い方から伏せる(t *testing.T) {
+	home := t.TempDir()
+	writeGmnConfig(t, home, "globals:\n  user_project: corp-proj-billing-777\n")
+	env := map[string]string{
+		"GEMINI_ACCESS_TOKEN": "opaque-token-12345",
+		"GMN_PROJECT":         "corp-proj",
+	}
+	body := "key opaque-token-12345-tail-xyz billing corp-proj-billing-777"
+	for i := 0; i < 5; i++ { // project の置き換えは map の順なので、何度か回して偶然の成功を避ける
+		result := runGmn(t, home, env, "--no-keyring", "-o", "json", "--api-key", "opaque-token-12345-tail-xyz",
+			"feedback", "bug", "--title", "overlap", "--body", body)
+		if result.err != nil {
+			t.Fatalf("feedback failed: %v\n%s", result.err, result.stderr)
+		}
+		for _, bad := range []string{"tail-xyz", "billing-777"} {
+			if strings.Contains(result.stdout, bad) {
+				t.Fatalf("出力に %q が残っている:\n%s", bad, result.stdout)
+			}
+		}
+	}
+}
