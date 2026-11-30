@@ -30,9 +30,6 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/output"
 	"github.com/google-gemini/gemini-api-cli/internal/usage"
 	"github.com/spf13/cobra"
-
-	// gmn: 本家の import 行の並びを変えないよう別の塊に置く。
-	"github.com/google-gemini/gemini-api-cli/internal/gmn/backend"
 )
 
 // initConfigureCmd initializes the configure command.
@@ -53,11 +50,10 @@ Priority: CLI flags > environment variables > OS keychain > config file`,
 	}
 	cmd.Annotations = map[string]string{"speakeasy_settings_command": "true"}
 	cmd.Example = "  gemini-api configure\n  gemini-api configure --api-key \"$GEMINI_API_KEY\""
-	cmd.Example += backend.ConfigureExample() // gmn: Agent Platform の接続先を保存する例
 	cmd.Annotations["speakeasy_help_settings"] = "api-key,access-token,api-version,api-revision,user-project"
 	cmd.Annotations["speakeasy_help_see_also"] = "whoami,auth logout"
 	cmd.Flags().String("default-output-format", "", "Store the default output format without opening the form. Options: "+strings.Join(output.Formats, ", ")+". Pass an empty value to clear it.")
-	cmd.Flags().StringSlice("clear", nil, "Remove stored values without opening the form (repeatable or comma-separated). Options: api-key, access-token, api-version, api-revision, user-project, default-output-format"+backend.ClearOptionsSuffix()) // gmn: fork の項目も消せる
+	cmd.Flags().StringSlice("clear", nil, "Remove stored values without opening the form (repeatable or comma-separated). Options: api-key, access-token, api-version, api-revision, user-project, default-output-format")
 	parent.AddCommand(cmd)
 	return nil
 }
@@ -82,9 +78,6 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 	var cleared []string
 	formMode := interactive.Resolve(cmd).SetupFormMode(flagutil.AnyFlagChanged(cmd, "api-key", "access-token", "api-version", "api-revision", "user-project", "default-output-format", "clear"))
 	if cmd.Flags().Changed("default-output-format") || cmd.Flags().Changed("clear") {
-		formMode = interactive.FormOff
-	}
-	if backend.ConfigureFlagsChanged(cmd) { // gmn: --backend・--project・--location はフォームを開かずに保存する
 		formMode = interactive.FormOff
 	}
 	if formMode == interactive.FormOff {
@@ -134,11 +127,7 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 				case "api-key", "access-token", "api-version", "api-revision", "user-project", "default-output-format":
 					keys = append(keys, key)
 				default:
-					if backend.IsClearKey(key) { // gmn: backend・project・location も消せる
-						keys = append(keys, key)
-						continue
-					}
-					return flagutil.WithCLIValidation(fmt.Errorf("invalid --clear %q; options: api-key, access-token, api-version, api-revision, user-project, default-output-format%s", name, backend.ClearOptionsSuffix())) // gmn: fork の項目を選択肢に足す
+					return flagutil.WithCLIValidation(fmt.Errorf("invalid --clear %q; options: api-key, access-token, api-version, api-revision, user-project, default-output-format", name))
 				}
 			}
 			for _, key := range keys {
@@ -161,14 +150,9 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 					cfg.Globals.UserProject = ""
 				case "default-output-format":
 					cfg.OutputFormat = ""
-				default:
-					backend.ClearConfig(cfg, key) // gmn: backend・project・location
 				}
 				cleared = append(cleared, key)
 			}
-			changed = true
-		}
-		if backend.StoreConfigure(cmd, cfg) { // gmn: --backend・--project・--location を設定ファイルへ保存する
 			changed = true
 		}
 

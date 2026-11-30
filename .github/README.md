@@ -150,7 +150,7 @@ project: my-project
 location: global
 ```
 
-To write the config file without editing it, pass the same flags to `configure`. An empty value removes that setting:
+To write the config file without editing it, pass the same flags to `configure`. An empty value or `--clear backend,project,location` removes a setting. Run `gmn configure` with no flags in a terminal to set them in a form:
 
 ```bash
 gmn configure --backend vertex --project my-project
