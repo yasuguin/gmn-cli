@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/google-gemini/gemini-api-cli/internal/config"
@@ -240,6 +241,14 @@ func newMasker(cmd *cobra.Command, project string) func(string) string {
 	label(userProject, "<user-project>")
 	label(os.Getenv("GOOGLE_APPLICATION_CREDENTIALS"), "<credentials-file>")
 	home, _ := os.UserHomeDir()
+	// 一方がもう一方の一部のとき、短い方を先に置き換えると長い方の残りが本文に残る。長い方から置き換える。
+	longestFirst := func(a, b string) int { return len(b) - len(a) }
+	slices.SortFunc(secrets, longestFirst)
+	labelKeys := make([]string, 0, len(labels))
+	for v := range labels {
+		labelKeys = append(labelKeys, v)
+	}
+	slices.SortFunc(labelKeys, longestFirst)
 	return func(s string) string {
 		s = config.ScrubSecrets(s)
 		for _, v := range secrets {
@@ -249,8 +258,8 @@ func newMasker(cmd *cobra.Command, project string) func(string) string {
 			s = re.ReplaceAllString(s, "[REDACTED]")
 		}
 		s = emailPattern.ReplaceAllString(s, "<email>")
-		for v, as := range labels {
-			s = strings.ReplaceAll(s, v, as)
+		for _, v := range labelKeys {
+			s = strings.ReplaceAll(s, v, labels[v])
 		}
 		if len(home) > 1 {
 			s = strings.ReplaceAll(s, home, "~")
