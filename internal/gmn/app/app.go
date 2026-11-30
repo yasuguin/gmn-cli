@@ -68,7 +68,9 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	var updates *notice.UpdateCheck
 	statePath := notice.StatePath(config.GetConfigPath())
 	// 補完（completion・__complete）は実行の前に分かるので、問い合わせも始めない。
-	allowed := notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version) && !isCompletion(root, args)
+	// 外へ送らないと約束している実行（--dry-run・feedback の下書き・configure）や機械が読む実行
+	// （--agent-mode・-o json・--jq）でも、問い合わせを始めない。
+	allowed := notice.Allowed(os.Getenv, isTerminal(stderr), gmn.Version) && !isCompletion(root, args) && !offlineRun(root, args, os.Getenv)
 	if allowed {
 		updates = notice.StartUpdateCheck(statePath, gmn.Version, time.Now(), notice.GitHubAPI)
 	}
