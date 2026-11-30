@@ -16,7 +16,7 @@ import (
 // skillDigest は gmn-skill-revision の行を除いた SKILL.md の sha256 の先頭 12 文字。
 // SKILL.md を変えたらこのテストが落ちる。notice.SkillRevision と SKILL.md の gmn-skill-revision を
 // 1 つ上げ、ここを新しい値に直す（入れたままの古い skill に更新を案内するため）。
-const skillDigest = "3b5cdc3d5b31"
+const skillDigest = "d589509db830"
 
 var skillRevisionLine = regexp.MustCompile(`(?m)^\s*gmn-skill-revision:\s*"?(\d+)"?\s*\n`)
 

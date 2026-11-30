@@ -13,7 +13,7 @@ import (
 
 // SkillRevision は同梱の agent skill（skills/gmn-cli/SKILL.md）の版。
 // SKILL.md を変えたら 1 つ上げ、SKILL.md の metadata の gmn-skill-revision も合わせる（契約テストが食い違いを止める）。
-const SkillRevision = 2
+const SkillRevision = 3
 
 // skill は npx skills add で入れた時点の写しのままで、gmn を更新しても古いまま残る。
 // skill を読むのはエージェントなので、更新のお知らせ（端末で人が使うときだけ）とは違い、エージェントの中でも出す。

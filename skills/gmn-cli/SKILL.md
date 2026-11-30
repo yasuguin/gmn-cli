@@ -2,7 +2,7 @@
 name: gmn-cli
 description: Call Gemini API or Agent Platform (Vertex AI) from agents, scripts, and CI with the gmn CLI (generate, analyze, transcribe, image, TTS).
 metadata:
-  gmn-skill-revision: "2"
+  gmn-skill-revision: "3"
 ---
 
 # gmn
@@ -14,7 +14,7 @@ metadata:
 
 Run `gmn --help` and `gmn <command> --help` for the full flag list. This skill covers what an agent needs to choose the backend, recover from auth errors, and avoid commands that Agent Platform does not serve.
 
-If `gmn` is not on `PATH` (`command -v gmn` prints nothing), do not ask the user to install it. Run it through npx, which needs only Node.js, and replace `gmn` with `npx -y @yasuguin/gmn-cli@latest` in every command in this skill:
+If `gmn` is not on `PATH` (`command -v gmn` prints nothing), it can run through npx without installing, which needs only Node.js. npx downloads and runs a package from npm (an unofficial fork, not affiliated with Google), so ask the user once before the first npx call. After a yes, replace `gmn` with `npx -y @yasuguin/gmn-cli@latest` in every command in this skill:
 
 ```bash
 npx -y @yasuguin/gmn-cli@latest whoami --backend vertex --project my-project
