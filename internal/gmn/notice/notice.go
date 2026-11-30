@@ -1,4 +1,4 @@
-// Package notice は、端末で人が gmn を使うときだけ stderr に出すお知らせ（更新後の What's new）を扱う。
+// Package notice は、端末で人が gmn を使うときだけ stderr に出すお知らせ（更新後の What's new と更新通知）を扱う。
 //
 // エージェント・CI・パイプ・機械向けの出力では一切出さない。stdout には書かない。
 // 状態（前回見た版）は設定と同じディレクトリの state.json に置き、読み書きに失敗しても黙って諦める。
@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 )
 
 // DisableEnv を設定すると、更新に関するお知らせを出さない。
@@ -43,7 +45,23 @@ var agentEnvs = []string{
 
 // State は state.json の中身。
 type State struct {
-	LastSeenVersion string `json:"last_seen_version,omitempty"`
+	LastSeenVersion string    `json:"last_seen_version,omitempty"`
+	CheckedAt       time.Time `json:"update_checked_at,omitzero"`  // 最後に最新版を問い合わせた時刻
+	Latest          string    `json:"latest_version,omitempty"`    // 最後に分かった最新版
+	NotifiedAt      time.Time `json:"update_notified_at,omitzero"` // 最後に更新を知らせた時刻
+}
+
+// stateMu は同じプロセスの中での state.json の読み書きを順番にする（更新の問い合わせは別の goroutine で書く）。
+var stateMu sync.Mutex
+
+// update は state.json を読み、f で変えて書き戻す。
+func update(path string, f func(*State)) State {
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	s := load(path)
+	f(&s)
+	save(path, s)
+	return s
 }
 
 // StatePath は設定ファイルと同じディレクトリの state.json。
@@ -79,19 +97,23 @@ func ReleaseURL(version string) string {
 }
 
 // WhatsNew は、版が上がってから最初の実行で 1 回だけ、変更点の URL を出す。
-// 初めて入れたときは出さずに版だけ覚える。
-func WhatsNew(w io.Writer, path, current string) {
+// 初めて入れたときは出さずに版だけ覚える。出したら真を返す。
+func WhatsNew(w io.Writer, path, current string) bool {
 	if path == "" {
-		return
+		return false
 	}
+	stateMu.Lock()
+	defer stateMu.Unlock()
 	s := load(path)
 	if s.LastSeenVersion == current {
-		return
+		return false
 	}
-	if s.LastSeenVersion != "" {
+	shown := s.LastSeenVersion != ""
+	if shown {
 		// 版を下げた場合もあるので「更新した」とは言わず、前の版と並べる。
 		fmt.Fprintf(w, "gmn %s is installed (was %s). What's new: %s\n", current, s.LastSeenVersion, ReleaseURL(current))
 	}
 	s.LastSeenVersion = current
 	save(path, s)
+	return shown
 }

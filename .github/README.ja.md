@@ -226,7 +226,12 @@ API キーは Agent Platform には送信されません。
 
 ## お知らせ
 
-ターミナルで人が gmn を使うときだけ、更新後の最初の実行で、変更点へのリンクを stderr に 1 行出します。AI エージェント・CI・パイプ・`-o json`/`--jq` では出さず、stdout には書きません。最後に知らせた版は `~/.config/gmn/state.json` に覚えます。`GMN_NO_UPDATE_NOTIFIER=1` で止められます。
+ターミナルで人が gmn を使うときだけ、新しい版について stderr でお知らせします。
+
+- 更新後の最初の実行で、変更点へのリンクを 1 行出します。
+- 1 日 1 回まで、コマンドの実行と並行して GitHub（`api.github.com/repos/yasuguin/gmn-cli/releases/latest`）に最新版を問い合わせます。送るのは User-Agent の gmn の版だけです。新しい版があれば、入れた方法に合う更新コマンドを 1 日 1 回まで出します。
+
+AI エージェントの中・CI・stderr が端末でないときは、何も出さず、何も送りません。`-o json`/`--jq` では出さず、stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
 
 ## 支援
 
