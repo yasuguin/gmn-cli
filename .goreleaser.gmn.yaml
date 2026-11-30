@@ -67,8 +67,8 @@ homebrew_casks:
           end
     homepage: https://github.com/yasuguin/gmn-cli
     # 支援の導線。brew install の後と brew info に出る。
-    caveats: "Support gmn (optional): https://buymeacoffee.com/yasuguin"
-    description: "Unofficial fork of google-gemini/gemini-api-cli (Gemini API and Agent Platform). Not affiliated with Google. / google-gemini/gemini-api-cli の非公式の fork（Gemini API と Agent Platform）。Google とは関係ありません。"
+    caveats: "Support Gmn CLI (optional): https://buymeacoffee.com/yasuguin"
+    description: "Gmn CLI: unofficial fork of google-gemini/gemini-api-cli (Gemini API and Agent Platform). Not affiliated with Google. / Gmn CLI：google-gemini/gemini-api-cli の非公式の fork（Gemini API と Agent Platform）。Google とは関係ありません。"
     repository:
       owner: yasuguin
       name: homebrew-tap
