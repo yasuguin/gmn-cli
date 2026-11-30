@@ -57,7 +57,7 @@ Priority: CLI flags > environment variables > OS keychain > config file`,
 	cmd.Annotations["speakeasy_help_settings"] = "api-key,access-token,api-version,api-revision,user-project"
 	cmd.Annotations["speakeasy_help_see_also"] = "whoami,auth logout"
 	cmd.Flags().String("default-output-format", "", "Store the default output format without opening the form. Options: "+strings.Join(output.Formats, ", ")+". Pass an empty value to clear it.")
-	cmd.Flags().StringSlice("clear", nil, "Remove stored values without opening the form (repeatable or comma-separated). Options: api-key, access-token, api-version, api-revision, user-project, default-output-format")
+	cmd.Flags().StringSlice("clear", nil, "Remove stored values without opening the form (repeatable or comma-separated). Options: api-key, access-token, api-version, api-revision, user-project, default-output-format"+backend.ClearOptionsSuffix()) // gmn: fork の項目も消せる
 	parent.AddCommand(cmd)
 	return nil
 }
@@ -134,7 +134,11 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 				case "api-key", "access-token", "api-version", "api-revision", "user-project", "default-output-format":
 					keys = append(keys, key)
 				default:
-					return flagutil.WithCLIValidation(fmt.Errorf("invalid --clear %q; options: api-key, access-token, api-version, api-revision, user-project, default-output-format", name))
+					if backend.IsClearKey(key) { // gmn: backend・project・location も消せる
+						keys = append(keys, key)
+						continue
+					}
+					return flagutil.WithCLIValidation(fmt.Errorf("invalid --clear %q; options: api-key, access-token, api-version, api-revision, user-project, default-output-format%s", name, backend.ClearOptionsSuffix())) // gmn: fork の項目を選択肢に足す
 				}
 			}
 			for _, key := range keys {
@@ -157,6 +161,8 @@ func runConfigureCmd(cmd *cobra.Command, args []string) error {
 					cfg.Globals.UserProject = ""
 				case "default-output-format":
 					cfg.OutputFormat = ""
+				default:
+					backend.ClearConfig(cfg, key) // gmn: backend・project・location
 				}
 				cleared = append(cleared, key)
 			}

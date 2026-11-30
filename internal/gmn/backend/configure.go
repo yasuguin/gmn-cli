@@ -59,3 +59,36 @@ func ConfigureExample() string {
 	}
 	return "\n  " + gmn.Name + " configure --backend vertex --project my-project"
 }
+
+// IsClearKey は configure --clear で消せる fork の項目（backend・project・location）かを返す。
+func IsClearKey(key string) bool {
+	if !gmn.Enabled() {
+		return false
+	}
+	for _, name := range configureFlags {
+		if key == name {
+			return true
+		}
+	}
+	return false
+}
+
+// ClearConfig は configure --clear で選ばれた fork の項目を cfg から消す。
+func ClearConfig(cfg *config.Config, key string) {
+	switch key {
+	case "backend":
+		cfg.Backend = ""
+	case "project":
+		cfg.Project = ""
+	case "location":
+		cfg.Location = ""
+	}
+}
+
+// ClearOptionsSuffix は configure --clear の選択肢の一覧に足す fork の項目。fork でないときは空。
+func ClearOptionsSuffix() string {
+	if !gmn.Enabled() {
+		return ""
+	}
+	return ", backend, project, location"
+}

@@ -58,7 +58,7 @@ func HelpHint(cmd *cobra.Command) (hint string, handled bool) {
 	if s.Project != "" {
 		return "", true
 	}
-	return "No Google Cloud project is set for Agent Platform. Pass --project, set GMN_PROJECT, or add \"project: <id>\" to the config file.\n" +
+	return "No Google Cloud project is set for Agent Platform. Pass --project, set GMN_PROJECT, or save it with \"gemini-api configure --project <id>\".\n" +
 		"AI agents: Stop and ask the user which project to use; sign-in is \"" + adcLogin + "\" (done by the user), not an API key", true
 }
 
@@ -67,7 +67,7 @@ var keyAsk = regexp.MustCompile(`(?i)api key|GEMINI_API_KEY|aistudio\.google\.co
 // Hints は構造化エラーの hints から API key を求める案内を外し、外したときは ADC の案内を足す。
 func Hints(cmd *cobra.Command, hints []string) []string {
 	if !IsVertex(cmd) {
-		return hints
+		return withAgentPlatformOption(hints)
 	}
 	kept := make([]string, 0, len(hints)+3)
 	dropped := false
@@ -82,8 +82,25 @@ func Hints(cmd *cobra.Command, hints []string) []string {
 		return hints
 	}
 	return append(kept,
-		"Agent Platform signs in with Application Default Credentials: run \""+adcLogin+"\", and set the project with --project or GMN_PROJECT (location: --location or GMN_LOCATION)",
+		"Agent Platform signs in with Application Default Credentials: run \""+adcLogin+"\", and set the project with --project or GMN_PROJECT, or save it with \"gemini-api configure --project <id>\" (location: --location or GMN_LOCATION)",
 		"Run \"gemini-api whoami\" to see the resolved backend, project and location",
 		"AI agents: sign-in must be done by the user. Stop and ask the user to run \""+adcLogin+"\"; do not run it yourself or retry until they confirm it is done",
 	)
+}
+
+// withAgentPlatformOption は Gemini API で API key を求める案内があるとき、Agent Platform へ切り替える道も足す。
+// fork の利用者の多くは API key ではなく gcloud の認証で使いたいので、最初に止まる場所で知らせる。
+// 接続先を変えると以後のすべての呼び出しに効くので、エージェントには利用者に確かめさせる。
+func withAgentPlatformOption(hints []string) []string {
+	if !gmn.Enabled() {
+		return hints
+	}
+	for _, h := range hints {
+		if keyAsk.MatchString(h) {
+			return append(hints,
+				"To use Agent Platform (Vertex AI) with your Google Cloud sign-in instead of an API key: run \""+adcLogin+"\", then \"gemini-api configure --backend vertex --project <id>\" (AI agents: ask the user before switching the backend)",
+			)
+		}
+	}
+	return hints
 }
