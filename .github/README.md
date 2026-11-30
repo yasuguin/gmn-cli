@@ -1,3 +1,6 @@
+<div align="center">
+  <img src="assets/gmn-wordmark.svg" alt="gmn CLI" width="420">
+
 # gmn — Gemini API and Agent Platform from the terminal
 
 [![Release](https://img.shields.io/github/v/release/yasuguin/gmn-cli?style=flat-square)](https://github.com/yasuguin/gmn-cli/releases/latest)
@@ -5,6 +8,8 @@
 [![Homebrew](https://img.shields.io/badge/Homebrew-yasuguin%2Ftap-fbb040?style=flat-square&logo=homebrew)](https://github.com/yasuguin/homebrew-tap)
 
 **English** | [日本語](README.ja.md)
+
+</div>
 
 `gmn` is a one-shot command-line client that works with Gemini models through the Gemini API or Agent Platform (formerly Vertex AI). It is built for agents, scripts, and CI: it sends one request and returns the result. It does not edit files or run tools on its own, and it is not the interactive Gemini CLI agent.
 
