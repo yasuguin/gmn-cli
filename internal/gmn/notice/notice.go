@@ -6,9 +6,11 @@
 package notice
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,22 +48,35 @@ var agentEnvs = []string{
 // State は state.json の中身。
 type State struct {
 	LastSeenVersion string    `json:"last_seen_version,omitempty"`
-	CheckedAt       time.Time `json:"update_checked_at,omitzero"`  // 最後に最新版を問い合わせた時刻
-	Latest          string    `json:"latest_version,omitempty"`    // 最後に分かった最新版
-	NotifiedAt      time.Time `json:"update_notified_at,omitzero"` // 最後に更新を知らせた時刻
+	CheckedAt       time.Time `json:"update_checked_at,omitzero"`   // 最後に問い合わせが終わった時刻（成否を問わない）
+	AttemptedAt     time.Time `json:"update_attempted_at,omitzero"` // 最後に問い合わせを始めた時刻
+	Latest          string    `json:"latest_version,omitempty"`     // 最後に分かった最新版
+	NotifiedAt      time.Time `json:"update_notified_at,omitzero"`  // 最後に更新を知らせた時刻
 }
 
 // stateMu は同じプロセスの中での state.json の読み書きを順番にする（更新の問い合わせは別の goroutine で書く）。
 var stateMu sync.Mutex
 
-// update は state.json を読み、f で変えて書き戻す。
+// update は state.json を読み、f で変えて、変わったときだけ書き戻す。
 func update(path string, f func(*State)) State {
 	stateMu.Lock()
 	defer stateMu.Unlock()
 	s := load(path)
+	before, _ := json.Marshal(s)
 	f(&s)
-	save(path, s)
+	if after, _ := json.Marshal(s); !bytes.Equal(before, after) {
+		save(path, s)
+	}
 	return s
+}
+
+// since は now から t までの経過時間。t が未来（時計の巻き戻し・別のマシンからの複写）なら十分に長い時間を返し、
+// 問い合わせや通知が止まったままにならないようにする。
+func since(now, t time.Time) time.Duration {
+	if t.After(now) {
+		return time.Duration(math.MaxInt64)
+	}
+	return now.Sub(t)
 }
 
 // StatePath は設定ファイルと同じディレクトリの state.json。
@@ -85,10 +100,20 @@ func save(path string, s State) {
 	if err != nil {
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return
 	}
-	_ = os.WriteFile(path, append(data, '\n'), 0o600)
+	// 一時ファイルに書いてから置き換える。同時に動く別の gmn が、書きかけの空のファイルを読まないようにする。
+	tmp, err := os.CreateTemp(dir, ".state-*.json")
+	if err != nil {
+		return
+	}
+	_, werr := tmp.Write(append(data, '\n'))
+	cerr := tmp.Close()
+	if werr != nil || cerr != nil || os.Rename(tmp.Name(), path) != nil {
+		_ = os.Remove(tmp.Name())
+	}
 }
 
 // ReleaseURL は版のリリースノートの URL。
