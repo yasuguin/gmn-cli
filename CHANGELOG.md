@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 (2026-11-30)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Features
+* feat(gmn): show the Gmn CLI logo above the configure form by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/102
+
+
+**Full Changelog**: https://github.com/yasuguin/gmn-cli/compare/gmn-v0.3.0...gmn-v0.3.1
+
 ## 0.3.0 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
