@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.3.0 (2026-11-30)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Features
+* feat(gmn): read GMN_BACKEND, GMN_PROJECT, and GMN_LOCATION before the shared Google variables by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/71
+* feat(gmn): add an optional Buy Me a Coffee link to the root help and package pages by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/72
+* feat(gmn): show the optional support link on PyPI, Homebrew, install.sh, and GitHub Releases by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/73
+* feat(gmn): add gmn feedback to draft and file issues and show how to open a PR by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/74
+* feat(gmn): send questions and ideas to Discussions, label CLI reports, and thank reporters by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/76
+* feat(gmn): show what's new once after an upgrade, only to people in a terminal by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/77
+* feat(gmn): tell people in a terminal about new versions at most once a day by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/78
+* feat(gmn): accept agent-platform as an alias of vertex and read GOOGLE_GENAI_USE_ENTERPRISE by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/81
+* feat(gmn): accept enterprise as another alias of vertex by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/82
+* feat(gmn): show how to run gmn through npx without installing it by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/83
+* feat(gmn): save the Agent Platform backend, project, and location with gmn configure by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/84
+* feat(gmn): point people who get stuck on setup to gmn configure for Agent Platform by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/85
+* feat(gmn): set the Agent Platform backend, project, and location in the gmn configure form by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/86
+* feat(gmn): tell agents and people when the installed gmn-cli skill is out of date by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/89
+* feat(gmn): attest release binaries and check installs from npm, PyPI, and Homebrew after publishing by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/98
+### Fixes
+* fix(gmn): keep the daily update check result and write the notice state safely by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/79
+* fix(gmn): hide overlapping secrets longest first in gmn feedback drafts by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/87
+* fix(gmn): do not check for updates on dry runs, agent-mode, machine output, feedback, or configure by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/91
+* fix(gmn): hide every configured project in gmn feedback drafts, not only the one in use by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/92
+* fix(gmn): say in the root help that gmn is an unofficial fork and that support is optional by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/93
+* fix(gmn): have agents ask before running gmn through npx, and explain the update check on the package pages by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/94
+* fix(gmn): keep notices from printing control characters and skip the update check for help and version by @yasuguin in https://github.com/yasuguin/gmn-cli/pull/96
+
+
+**Full Changelog**: https://github.com/yasuguin/gmn-cli/compare/gmn-v0.2.0...gmn-v0.3.0
+
 ## 0.2.0 (2026-11-27)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
