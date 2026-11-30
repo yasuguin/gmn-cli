@@ -50,6 +50,11 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # 配る tar.gz・zip・checksums.txt に、ビルドの来歴証明（attestation）を付けるのに必要
+      id-token: write
+      attestations: write
     env:
       RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:
@@ -91,6 +96,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      # Homebrew・mise・install.sh が取る asset と checksums.txt に、この workflow で作ったことの来歴証明を付ける。
+      # 利用者は `gh attestation verify <file> --repo yasuguin/gmn-cli` で確かめられる（SECURITY.md）。
+      # 公開（immutable releases で以後は差し替えられない）の前に付ける。
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
 
       # asset が揃ったので下書きを公開する。版に - があればプレリリースにし、latest にしない。
       # goreleaser は --skip=validate で版を解析しないため prerelease: auto が効かず、ここで付ける。
@@ -278,3 +294,75 @@ jobs:
             fi
             npm publish "${{ runner.temp }}/npm/$pkg" --provenance --access public --tag "$dist_tag"
           done
+
+  # 公開した後に、利用者と同じ入れ方（npx・uvx・Homebrew）で入れて、--version が今回の版になるかを確かめる。
+  # 登録先への反映には時間がかかるので、30 秒おきに最大 10 分やり直す。合わなければ issue を立てる。
+  verify-published:
+    needs: [release-please, pypi, npm]
+    if: needs.release-please.outputs.release_created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - via: npm
+            os: ubuntu-latest
+          - via: pypi
+            os: ubuntu-latest
+          - via: homebrew
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GMN_RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+      VIA: ${{ matrix.via }}
+    steps:
+      - name: Setup Node
+        if: matrix.via == 'npm'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+
+      - name: Setup uv
+        if: matrix.via == 'pypi'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Install and check the version
+        run: |
+          set -u
+          version="${GMN_RELEASE_TAG#gmn-v}"
+          # プレリリースの版は Homebrew の cask を出さない（.goreleaser.gmn.yaml の skip_upload）
+          case "$version" in
+            *-*) if [ "$VIA" = homebrew ]; then echo "プレリリースは Homebrew に出さないので確かめない"; exit 0; fi ;;
+          esac
+          for i in $(seq 1 20); do
+            case "$VIA" in
+              npm) out=$(npx -y "@yasuguin/gmn-cli@${version}" --version 2>/dev/null | head -n 1 || true) ;;
+              pypi) out=$(uvx --refresh "gmn-cli==${version}" --version 2>/dev/null | head -n 1 || true) ;;
+              homebrew)
+                brew update >/dev/null 2>&1 || true
+                brew trust yasuguin/tap >/dev/null 2>&1 || true
+                brew reinstall --cask yasuguin/tap/gmn-cli >/dev/null 2>&1 || brew install --cask yasuguin/tap/gmn-cli >/dev/null 2>&1 || true
+                out=$(gmn --version 2>/dev/null | head -n 1 || true) ;;
+            esac
+            echo "try $i: $out"
+            case "$out" in
+              "gmn ${version} "*) echo "$VIA から入れた gmn が ${version} になった"; exit 0 ;;
+            esac
+            sleep 30
+          done
+          printf '::error::%s から入れた gmn の版が %s にならない（最後の出力: %s）\n' "$VIA" "$version" "$out"
+          exit 1
+
+      - name: Open an issue when the published package does not work
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Release ${GMN_RELEASE_TAG}: installing from ${VIA} does not give the new version" \
+            --body "公開の後に ${VIA} から入れた gmn の \`--version\` が ${GMN_RELEASE_TAG} の版になりませんでした。
+
+          - 実行: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          - 公開済みの版は差し替えられないので、原因を直して新しい版を出してください。"
