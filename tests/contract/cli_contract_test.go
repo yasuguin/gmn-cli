@@ -613,6 +613,9 @@ func isolatedEnv(home string, overrides map[string]string) []string {
 		"GOOGLE_GENAI_USE_VERTEXAI": true,
 		"GOOGLE_CLOUD_PROJECT":      true,
 		"GOOGLE_CLOUD_LOCATION":     true,
+		"GMN_BACKEND":               true,
+		"GMN_PROJECT":               true,
+		"GMN_LOCATION":              true,
 
 		// gmn: ADC の資格情報の探索先。開発者の gcloud ログインがテストに混ざらないようにする。
 		"GOOGLE_APPLICATION_CREDENTIALS": true,

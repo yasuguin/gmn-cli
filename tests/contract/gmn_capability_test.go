@@ -113,7 +113,7 @@ func TestGmnAgentModeの構造化エラーにAgentPlatform用の直し方が入�
 		t.Errorf("error_type = %q, exit_code = %d", parsed.ErrorType, parsed.ExitCode)
 	}
 	joined := strings.Join(parsed.Hints, "\n")
-	for _, want := range []string{"--backend gemini", "GOOGLE_GENAI_USE_VERTEXAI=false"} {
+	for _, want := range []string{"--backend gemini", "GMN_BACKEND=gemini"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("hints に %q が無い:\n%s", want, joined)
 		}
@@ -141,7 +141,7 @@ func assertNone(t *testing.T, label, text string, bads []string) {
 }
 
 func TestGmnAgentPlatformのヘルプはAPIキーを求めずADCを案内する(t *testing.T) {
-	env := map[string]string{"GOOGLE_GENAI_USE_VERTEXAI": "true"}
+	env := map[string]string{"GMN_BACKEND": "vertex"}
 	for _, args := range [][]string{{"--help"}, {"--agent-mode", "--help"}, {"--usage"}} {
 		// project 未設定でも、API key ではなく project の設定方法を示す
 		result := runGmn(t, t.TempDir(), env, append([]string{"--no-keyring"}, args...)...)
@@ -150,7 +150,7 @@ func TestGmnAgentPlatformのヘルプはAPIキーを求めずADCを案内する(
 		}
 		label := strings.Join(args, " ")
 		assertNone(t, label, result.stdout, apiKeyAsksInDocs)
-		for _, want := range []string{"gcloud auth application-default login", "GOOGLE_CLOUD_PROJECT"} {
+		for _, want := range []string{"gcloud auth application-default login", "GMN_PROJECT"} {
 			if !strings.Contains(result.stdout, want) {
 				t.Errorf("%s に %q が無い:\n%s", label, want, result.stdout)
 			}
@@ -205,7 +205,7 @@ func TestGmnUsageとhelpGlobalにbackendの指定方法が出る(t *testing.T) {
 			t.Fatalf("%s failed: %v\n%s", flag, result.err, result.stderr)
 		}
 		for _, want := range []string{"--backend", "--project", "--location",
-			"GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION", "config"} {
+			"GMN_BACKEND", "GMN_PROJECT", "GMN_LOCATION", "config"} {
 			if !strings.Contains(result.stdout, want) {
 				t.Errorf("%s に %q が無い", flag, want)
 			}

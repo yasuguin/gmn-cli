@@ -46,7 +46,7 @@ func newError(path, note string, extra []string) error {
 	e := &unsupportedError{
 		msg: fmt.Sprintf("%q is not available on Agent Platform: %s", path, note),
 		hints: append(append([]string{}, extra...),
-			"To use this command, switch to the Gemini API: pass --backend gemini (or set GOOGLE_GENAI_USE_VERTEXAI=false)",
+			"To use this command, switch to the Gemini API: pass --backend gemini (or set GMN_BACKEND=gemini)",
 			"Run \"gemini-api whoami\" to see the resolved backend, project and location",
 		),
 	}
