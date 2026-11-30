@@ -345,3 +345,68 @@ func TestGmnBackendVertexでprojectが無くてもローカルのコマンドは
 		t.Errorf("whoami が project 未設定を表示していない:\n%s", result.stdout)
 	}
 }
+
+// agent-platform は vertex の別名。Google が Vertex AI を Gemini Enterprise Agent Platform に改名したため、
+// 新しい名前でも同じ接続先に向く。表示（whoami）は従来どおり vertex に揃える。
+func TestGmnBackendAgentPlatformはvertexの別名(t *testing.T) {
+	want := "https://aiplatform.googleapis.com/v1beta1/projects/my-proj/locations/global/interactions"
+
+	if got := dryRunURL(t, t.TempDir(), nil, "--backend", "agent-platform", "--project", "my-proj"); got != want {
+		t.Errorf("--backend agent-platform の url = %s", got)
+	}
+	if got := dryRunURL(t, t.TempDir(), map[string]string{"GMN_BACKEND": "Agent-Platform", "GMN_PROJECT": "my-proj"}); got != want {
+		t.Errorf("GMN_BACKEND=Agent-Platform の url = %s", got)
+	}
+	home := t.TempDir()
+	writeGmnConfig(t, home, "backend: agent-platform\nproject: my-proj\n")
+	if got := dryRunURL(t, home, nil); got != want {
+		t.Errorf("設定ファイルの backend: agent-platform の url = %s", got)
+	}
+
+	machine := runGmn(t, t.TempDir(), nil,
+		"--no-interactive", "--no-keyring", "--backend", "agent-platform", "--project", "my-proj", "-o", "json", "whoami")
+	var parsed struct {
+		Backend map[string]map[string]any `json:"backend"`
+	}
+	if err := json.Unmarshal([]byte(machine.stdout), &parsed); err != nil {
+		t.Fatalf("whoami -o json が JSON ではない: %v\n%s", err, machine.stdout)
+	}
+	if parsed.Backend["backend"]["value"] != "vertex" {
+		t.Errorf("whoami の backend は vertex に揃えるはず: %v", parsed.Backend)
+	}
+}
+
+func TestGmnBackend不正なbackendの案内にagent_platformが出る(t *testing.T) {
+	result := runGmn(t, t.TempDir(), nil, "--no-interactive", "--backend", "nope", "whoami")
+	if exitCodeOf(result.err) != 2 || !strings.Contains(result.stderr, "agent-platform") {
+		t.Errorf("err = %v, stderr = %s", result.err, result.stderr)
+	}
+}
+
+// GOOGLE_GENAI_USE_ENTERPRISE は Google Gen AI SDK が GOOGLE_GENAI_USE_VERTEXAI の後継として読む共有の名前。
+// SDK と同じく、両方あれば ENTERPRISE を優先する。
+func TestGmnBackend共有のGOOGLE_GENAI_USE_ENTERPRISEで切り替わる(t *testing.T) {
+	env := map[string]string{"GOOGLE_GENAI_USE_ENTERPRISE": "true", "GOOGLE_CLOUD_PROJECT": "p"}
+	result := runGmn(t, t.TempDir(), env, "--no-interactive", "--no-keyring", "--dry-run", "-o", "json", "generate", "hi")
+	if result.err != nil {
+		t.Fatalf("generate --dry-run failed: %v\n%s", result.err, result.stderr)
+	}
+	if !strings.Contains(result.stdout, "https://aiplatform.googleapis.com/v1beta1/projects/p/locations/global/interactions") {
+		t.Errorf("Agent Platform に向くはず:\n%s", result.stdout)
+	}
+	for _, want := range []string{"Hint:", "GOOGLE_GENAI_USE_ENTERPRISE", "GMN_BACKEND"} {
+		if !strings.Contains(result.stderr, want) {
+			t.Errorf("stderr に %q が無い:\n%s", want, result.stderr)
+		}
+	}
+
+	env = map[string]string{"GOOGLE_GENAI_USE_ENTERPRISE": "false", "GOOGLE_GENAI_USE_VERTEXAI": "true"}
+	if got := dryRunURL(t, t.TempDir(), env, "--api-key", "k"); got != "https://generativelanguage.googleapis.com/v1beta/interactions" {
+		t.Errorf("GOOGLE_GENAI_USE_ENTERPRISE=false が GOOGLE_GENAI_USE_VERTEXAI に勝つはず: %s", got)
+	}
+
+	env = map[string]string{"GMN_BACKEND": "gemini", "GOOGLE_GENAI_USE_ENTERPRISE": "true"}
+	if got := dryRunURL(t, t.TempDir(), env, "--api-key", "k"); got != "https://generativelanguage.googleapis.com/v1beta/interactions" {
+		t.Errorf("GMN_BACKEND が GOOGLE_GENAI_USE_ENTERPRISE に勝つはず: %s", got)
+	}
+}
