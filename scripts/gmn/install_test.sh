@@ -51,7 +51,8 @@ run_installer "$ok_dir" || {
 [ -x "$ok_dir/gmn" ] || fail "gmn が実行可能な形で入っていない"
 [ "$("$ok_dir/gmn")" = "fork-binary" ] || fail "入ったバイナリが fixture と違う"
 [ "$(cat "$ok_dir/gemini-api")" = "official gemini-api" ] || fail "公式の gemini-api が上書きされた"
-echo "ok: checksum 一致で入る・gemini-api を上書きしない"
+grep -q "https://buymeacoffee.com/yasuguin" "$ok_dir.log" || fail "入れた後に支援の 1 行が出ていない"
+echo "ok: checksum 一致で入る・gemini-api を上書きしない・支援の 1 行を出す"
 
 # 2. checksum が 1 文字でも違えば止まり、何も入らない。
 bad_dir="$work/bin-bad"

@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from build_wheels import normalize_version  # noqa: E402
+from build_wheels import metadata, normalize_version  # noqa: E402
 
 
 class NormalizeVersionTest(unittest.TestCase):
@@ -34,6 +34,13 @@ class NormalizeVersionTest(unittest.TestCase):
             with self.subTest(bad):
                 with self.assertRaises(SystemExit):
                     normalize_version(bad)
+
+
+class MetadataTest(unittest.TestCase):
+    def test_PyPIのサイドバーにIssuesとFundingが出る(self):
+        text = metadata("0.1.0", "readme")
+        self.assertIn("Project-URL: Issues, https://github.com/yasuguin/gmn-cli/issues", text)
+        self.assertIn("Project-URL: Funding, https://buymeacoffee.com/yasuguin", text)
 
 
 if __name__ == "__main__":

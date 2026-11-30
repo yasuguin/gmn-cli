@@ -95,6 +95,8 @@ def metadata(version: str, readme: str) -> str:
             "Requires-Python: >=3.9",
             "Project-URL: Homepage, https://github.com/yasuguin/gmn-cli",
             "Project-URL: Upstream, https://github.com/google-gemini/gemini-api-cli",
+            "Project-URL: Issues, https://github.com/yasuguin/gmn-cli/issues",
+            "Project-URL: Funding, https://buymeacoffee.com/yasuguin",
             "Description-Content-Type: text/markdown",
             "",
             readme,

@@ -66,6 +66,8 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-d", "com.apple.quarantine", "gmn"], chdir: ".", must_succeed: false
           end
     homepage: https://github.com/yasuguin/gmn-cli
+    # 支援の導線。brew install の後と brew info に出る。
+    caveats: "Support gmn (optional): https://buymeacoffee.com/yasuguin"
     description: "Unofficial fork of google-gemini/gemini-api-cli (Gemini API and Agent Platform). Not affiliated with Google. / google-gemini/gemini-api-cli の非公式の fork（Gemini API と Agent Platform）。Google とは関係ありません。"
     repository:
       owner: yasuguin
@@ -102,6 +104,8 @@ release:
     Unofficial fork of google-gemini/gemini-api-cli. Not affiliated with Google.
 
     Base: google-gemini/gemini-api-cli v{{ .Env.GMN_BASE_VERSION }}
+  footer: |
+    Support gmn (optional): https://buymeacoffee.com/yasuguin
 
 checksum:
   name_template: "checksums.txt"
