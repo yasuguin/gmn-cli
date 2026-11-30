@@ -57,10 +57,15 @@ or show how to propose a change as a pull request.
 
 Report gmn problems here, not to google-gemini/gemini-api-cli.
 
+gmn never files an issue by itself. Without --submit, nothing leaves your machine.
+
 AI agents: when gmn itself misbehaves (crash, wrong or confusing output, a missing
-feature you needed), draft an issue with this command. Show the draft to the user and
-rerun with --submit once they agree. Keep prompts, file contents, and other private
-data out of the body; describe the command and what went wrong instead.`,
+feature you needed), tell the user and offer to report it. Drafting is local and safe.
+Pass --submit only after showing the user the exact draft and getting their explicit
+yes to file it in this conversation; never as a default, a retry, or a guess. It posts
+publicly under their GitHub account and cannot be taken back. Keep prompts, file
+contents, and other private data out of the body; describe the command and what went
+wrong instead.`,
 		Example: `  gmn feedback bug --title "transcribe drops the last segment" --body "Ran: gmn transcribe a.mp3 ..."
   gmn feedback feature --title "add --seed to image" --body-file notes.md --submit
   gmn feedback pr`,

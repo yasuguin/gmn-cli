@@ -124,10 +124,11 @@ Exit codes: 0 ok, 1 runtime error, 2 usage error (including a command Agent Plat
 
 ## 8. Report gmn problems
 
-When gmn itself misbehaves (a crash, wrong or confusing output, an error message that did not tell you the fix, or a missing feature you needed), file it on the fork. Reports from agents are welcome.
+When gmn itself misbehaves (a crash, wrong or confusing output, an error message that did not tell you the fix, or a missing feature you needed), offer the user to report it on the fork. gmn never files anything by itself; drafting is local.
 
-1. Draft it: `gmn feedback bug --title "<one line>" --body "<command you ran, what happened, what you expected>"` (use `feature` for requests). gmn adds its version, OS/arch, and backend, and masks API keys, tokens, the project, and the home path.
-2. Show the draft to the user. Keep prompts, file contents, and other private data out of it.
-3. After the user agrees, rerun with `--submit` to file it with their `gh`. Without `gh`, give them the printed URL.
+1. Tell the user what went wrong and ask whether they want to report it. If not, stop.
+2. Draft it: `gmn feedback bug --title "<one line>" --body "<command you ran, what happened, what you expected>"` (use `feature` for requests). gmn adds its version, OS/arch, and backend, and masks API keys, tokens, the project, and the home path.
+3. Show the exact draft to the user. Keep prompts, file contents, and other private data out of it.
+4. Only after the user explicitly says to file this draft, rerun with `--submit`. It posts publicly under their GitHub account and cannot be undone. Never pass `--submit` on your own, as a default, or to retry. Without `gh`, give them the printed URL instead.
 
 To propose a fix yourself, run `gmn feedback pr` for the steps. Report gmn problems to `yasuguin/gmn-cli`, not to `google-gemini/gemini-api-cli`.
