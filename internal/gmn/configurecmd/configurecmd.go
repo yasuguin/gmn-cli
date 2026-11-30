@@ -8,6 +8,7 @@ package configurecmd
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/google-gemini/gemini-api-cli/internal/client"
@@ -16,6 +17,7 @@ import (
 	"github.com/google-gemini/gemini-api-cli/internal/forms"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn"
 	"github.com/google-gemini/gemini-api-cli/internal/gmn/backend"
+	"github.com/google-gemini/gemini-api-cli/internal/gmn/banner"
 	"github.com/google-gemini/gemini-api-cli/internal/interactive"
 	"github.com/google-gemini/gemini-api-cli/internal/output"
 	"github.com/google-gemini/gemini-api-cli/internal/usage"
@@ -59,6 +61,7 @@ func Wrap(root *cobra.Command) {
 			// （--default-output-format と --clear はフォームを開かない）。
 			mode := interactive.Resolve(c).SetupFormMode(upstreamGiven)
 			if mode != interactive.FormOff && !flagutil.AnyFlagChanged(c, "default-output-format", "clear") {
+				writeLogo(c.ErrOrStderr(), mode)
 				if err := askForkSettings(c, mode == interactive.FormAccessible); err != nil {
 					return err
 				}
@@ -85,6 +88,16 @@ func Wrap(root *cobra.Command) {
 		}
 		return saveAndReport(c, cfg, forkClear)
 	}
+}
+
+// writeLogo は、端末で configure のフォームを開くときだけ、その上に Gmn CLI のロゴを出す。
+// 人が初めて設定する画面なので、ここだけで名前を見せる。読み上げ向けのフォームではブロック文字が意味をなさず、
+// フォームを開かない実行(エージェント・CI・パイプ)の出力は汚さない。stdout には書かない。
+func writeLogo(w io.Writer, mode interactive.FormMode) {
+	if mode != interactive.FormTUI {
+		return
+	}
+	fmt.Fprint(w, banner.Text()+"\n")
 }
 
 // splitClear は --clear から fork の項目を抜き出し、残りを本家の --clear に戻す。
