@@ -1,6 +1,6 @@
 ---
 name: gmn-usage-stats
-description: gmn-cli の利用状況（npm・PyPI（uv・pip）・Homebrew の DL 数、bot と人の内訳、GitHub の閲覧・参照元、Sponsors）を調べるときに使う。「DL 数を知りたい」「どれくらい使われてる？」「流入経路は？」で使う。保守者向けで、利用者向けではない。
+description: gmn-cli の利用状況（npm・PyPI（uv・pip）・Homebrew の DL 数、bot と人の内訳、GitHub の閲覧・参照元、Sponsors、Snyk の package health）を調べるときに使う。「DL 数を知りたい」「どれくらい使われてる？」「流入経路は？」「健康スコアは？」で使う。保守者向けで、利用者向けではない。
 metadata:
   internal: true
 ---
@@ -23,6 +23,14 @@ metadata:
 - **GitHub の閲覧**: 人数（uniques）が少ないうちは、保守者本人の閲覧が大半を占める。
 
 自分の動作確認（公開直後に 1 つの OS・1 日に集中する DL）も混ざる。日ごとの数に偏りがあれば、そのことを添える。
+
+## Snyk の package health の読み方
+
+スクリプトは Snyk の PyPI のページの項目と、repo に実際にある community ファイルを並べて出す。
+
+- Contributing.md・Code of Conduct・Funding・LICENSE・Last Commit・Contributors は、Snyk が GitHub から読む項目。repo にファイルがあるのに No・Unknown なら、Snyk がまだ GitHub を取り込んでいない。repo を直しても変わらないので、待つと報告する。
+- repo にも無いものだけが、repo を直して上げられる項目。
+- Popularity（star・fork・DL）はコードでは上げられない。
 
 ## 取れないもの
 
