@@ -11,7 +11,7 @@
 
 </div>
 
-Gmn CLI（コマンドは `gmn`）は、Gemini API または Agent Platform（旧 Vertex AI）経由で Gemini のモデルを呼ぶ、ワンショットのコマンドラインクライアントです。エージェント、スクリプト、CI から使う前提で作っていて、リクエストを 1 回送って結果を返します。自分でファイルを編集したりツールを実行したりはせず、対話型の Gemini CLI エージェントでもありません。
+Gmn CLI（コマンドは `gmn`）は、ワンショットのコマンドラインクライアントです。Gemini API または Agent Platform（旧 Vertex AI）経由で、Gemini のモデルを呼びます。エージェント、スクリプト、CI から使う前提で作っていて、リクエストを 1 回送って結果を返します。自分でファイルを編集したりツールを実行したりはせず、対話型の Gemini CLI エージェントでもありません。
 
 ```bash
 gmn generate "Write a haiku about APIs"
