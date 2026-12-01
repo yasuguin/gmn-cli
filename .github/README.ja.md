@@ -28,7 +28,7 @@ gmn は個人が趣味で開発・無償公開しているツールです。気�
 ## 違い
 
 - Gemini API（デフォルト）: upstream と同じ動作です。
-- Agent Platform（旧 Vertex AI）: Application Default Credentials (ADC) を使って、同じコマンドから Agent Platform を呼び出せます。IAM、監査ログ、VPC Service Controls が必要で、API キーを配布できない場合に使用してください。`aiplatform.googleapis.com` のデータアクセス監査ログはデフォルトで無効なので、呼び出しを記録するにはプロジェクトで有効にしてください。有効にすると、Interactions API の呼び出し（`generate`）も `generateContent` の呼び出し（`image`）も、呼び出したアカウント付きで記録されます（2026-11-27 に確認。設定が効くまで 1〜2 分かかりました）。upstream にも同じ[機能要望](https://github.com/google-gemini/gemini-api-cli/issues/241)が出ています。
+- Agent Platform（旧 Vertex AI）: 同じコマンドから Agent Platform を呼び出せます。認証には Application Default Credentials (ADC) を使います。IAM、監査ログ、VPC Service Controls が必要で、API キーを配布できない場合に使用してください。`aiplatform.googleapis.com` のデータアクセス監査ログはデフォルトで無効です。呼び出しを記録するには、プロジェクトで有効にしてください。有効にすると、Interactions API の呼び出し（`generate`）と `generateContent` の呼び出し（`image`）が記録されます。記録には、呼び出したアカウントが付きます。2026-11-27 に確認しました。設定が効くまで 1〜2 分かかりました。upstream にも同じ[機能要望](https://github.com/google-gemini/gemini-api-cli/issues/241)が出ています。
 - 設定ファイルの場所とコマンド名が分かれているため、両方の CLI を同時にインストールできます。
 
 ## インストール
@@ -178,7 +178,7 @@ npx skills add yasuguin/gmn-cli
 各設定は以下の順序で読み込まれ、最初に設定されていたものが優先されます。
 
 1. フラグ: `--backend vertex`（`agent-platform`・`enterprise` も可）, `--project`, `--location`
-2. 環境変数: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`。無ければ共有の名前 `GOOGLE_GENAI_USE_ENTERPRISE`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
+2. 環境変数: `GMN_BACKEND`, `GMN_PROJECT`, `GMN_LOCATION`。無ければ共有の名前を使います。`GOOGLE_GENAI_USE_ENTERPRISE`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`
 3. 設定ファイル: `~/.config/gmn/config.yaml`
 4. デフォルト: `gemini` バックエンド、ロケーション `global`
 
@@ -231,8 +231,9 @@ API キーは Agent Platform には送信されません。
 - 動作するもの:
   - `generate`, `analyze`, `agent run`, `agent status`, `agent list`
   - `transcribe`（デフォルトモデルは置き換えられます。後述）
-  - `generateContent` 経由の `image`（対応 4 モデル: `gemini-nano-banana-2.1`, `gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-2.5-flash-image`）。アスペクト比、サイズ、出力 MIME タイプ、画像編集が動作します。
-  - `generateContent` 経由の `tts`（対応 4 モデル: `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-tts-preview`, `gemini-2.5-flash-preview-tts`）。`--voice`、`--style`、`--multi-speaker`（最大 2 話者）が動作します。
+  - `generateContent` 経由の `image` は、アスペクト比、サイズ、出力 MIME タイプ、画像編集が動作します。対応 4 モデル: `gemini-nano-banana-2.1`・`gemini-3.1-flash-image`・`gemini-3-pro-image`・`gemini-2.5-flash-image`。
+    <!-- textlint-allow sentence-length: 対応モデルの名前の列挙。分けると 4 モデルの一覧が読み取れなくなるため -->
+  - `generateContent` 経由の `tts` は、`--voice`、`--style`、`--multi-speaker`（最大 2 話者）が動作します。対応 4 モデル: `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.1-flash-tts-preview`, `gemini-2.5-flash-preview-tts`。
   - `music`（`lyria-3-pro-preview` と `lyria-3-clip-preview`）。デフォルトの `lyria-3.5` は Agent Platform で提供されていないため、`lyria-3-pro-preview` に置き換えられます。MP3 ファイルを書き出します。
   - `video`（デフォルトの `gemini-omni-1.2-flash`）
   - `agent cancel`, `agent delete-interaction`, `agent get`, `agent delete`。`agent create` は API に届きますが、ベースエージェント `antigravity-preview-09-2026` は Agent Platform に拒否されます。
@@ -251,9 +252,10 @@ API キーは Agent Platform には送信されません。
 ## モデル名
 
 - 両方のバックエンドで同じモデル名を使用します。
-- `--model` 未指定時、デフォルトモデルが Agent Platform で提供されていない場合は別モデルに置き換えられ、その旨が標準エラー出力（stderr）に表示されます（`-o json` と `--agent-mode` では表示されません）。たとえば `transcribe` では `gemini-3.5-transcribe` の代わりに `gemini-3.8-flash` が使われます。
+- `--model` 未指定時、デフォルトモデルが Agent Platform で提供されていない場合は別モデルに置き換えられます。その旨は標準エラー出力（stderr）に表示されます（`-o json` と `--agent-mode` では表示されません）。たとえば `transcribe` では `gemini-3.5-transcribe` の代わりに `gemini-3.8-flash` が使われます。
 - Agent Platform で提供されていないモデルを `--model` で明示的に指定した場合、コマンドは停止し、代替モデルの一覧を表示します。コストや品質の変化に気づけるよう、暗黙的なモデルの切り替えは行いません。
-- Agent Platform で動作確認済み（2026-11-26）: `gemini-4-hydrogen`（デフォルト）, `gemini-4-argon`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.5-flash`
+  <!-- textlint-allow sentence-length: 動作確認済みモデルの名前の列挙。分けると確認した範囲が読み取れなくなるため -->
+- Agent Platform で動作確認済み（2026-11-26）: `gemini-4-hydrogen`（デフォルト）, `gemini-4-argon`, `gemini-4-carbon`, `gemini-4-neon`。`gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.5-flash` も同じ日に確認しました。
 - 未提供: `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-flash-latest`, `gemini-pro-latest`, `gemma-4-31b-it`
 - `gmn models` で、各モデルの Agent Platform 対応状況を含むオフラインカタログを一覧表示できます。
 
@@ -282,9 +284,10 @@ API キーは Agent Platform には送信されません。
 - 更新後の最初の実行で、変更点へのリンクを 1 行出します。
 - 1 日 1 回まで、コマンドの実行と並行して GitHub（`api.github.com/repos/yasuguin/gmn-cli/releases/latest`）に最新版を問い合わせます。送るのは User-Agent の gmn の版だけです。新しい版があれば、入れた方法に合う更新コマンドを 1 日 1 回まで出します。
 
-AI エージェントの中・CI・stderr が端末でないとき、また `--dry-run`・`--agent-mode`・`-o json`/`--jq`・`--help`・`--version`・`gmn whoami`・`gmn feedback`・`gmn configure` では、何も出さず、何も送りません。stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
+AI エージェントの中・CI・stderr が端末でないとき、何も出さず、何も送りません。また `--dry-run`・`--agent-mode`・`-o json`/`--jq`・`--help`・`--version`・`gmn whoami`・`gmn feedback`・`gmn configure` も同じです。stdout には書きません。必要な記録は `~/.config/gmn/state.json` に置きます。`GMN_NO_UPDATE_NOTIFIER=1` で両方止められます。
 
-agent skill は、gmn を更新しても入れた時点の写しのまま残ります。1 日 1 回まで、gmn はよく使われる skill の置き場所（`~/.agents/skills`・`~/.claude/skills`・`~/.codex/skills`・`$CLAUDE_CONFIG_DIR/skills`・`$CODEX_HOME/skills`、と今いるディレクトリの同じ場所）にある `gmn-cli/SKILL.md` を見て、この gmn より古ければ、更新のコマンド（`npx skills update gmn-cli -g` など）を stderr に 1 行出します。上のお知らせと違い、skill を読むのはエージェントなので、AI エージェントの中でも出します。読むのは手元のファイルだけで、何も送りません。CI と `GMN_NO_UPDATE_NOTIFIER=1` のときは出しません。
+<!-- textlint-allow sentence-length: 見る場所の列挙。分けると skill の置き場所の一覧が読み取れなくなるため -->
+agent skill は、gmn を更新しても入れた時点の写しのまま残ります。1 日 1 回まで、gmn はよく使われる skill の置き場所（`~/.agents/skills`・`~/.claude/skills`・`~/.codex/skills`・`$CLAUDE_CONFIG_DIR/skills`・`$CODEX_HOME/skills`、と今いるディレクトリの同じ場所）にある `gmn-cli/SKILL.md` を見ます。この gmn より古ければ、更新のコマンド（`npx skills update gmn-cli -g` など）を stderr に 1 行出します。上のお知らせと違い、skill を読むのはエージェントなので、AI エージェントの中でも出します。読むのは手元のファイルだけで、何も送りません。CI と `GMN_NO_UPDATE_NOTIFIER=1` のときは出しません。
 
 ## 支援
 
